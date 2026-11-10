@@ -460,6 +460,7 @@ html.con-ficha .card{cursor:pointer}
 .f-disp.si{background:#E7F6EC;color:#1F7A3E}.f-disp.poco{background:#FFF4D6;color:#6B4E00}.f-disp.no{background:#FDECE8;color:var(--rojo)}
 .f-acc{height:48px;margin-top:4px}
 .f-desc{white-space:pre-line;font-size:14.5px;line-height:1.6;margin:6px 0 0;padding-top:12px;border-top:1px solid var(--linea)}
+.f-carac{margin:8px 0 0;padding-top:12px;border-top:1px solid var(--linea);display:grid;gap:7px;font-size:14px}.f-carac div{display:grid;grid-template-columns:minmax(90px,38%) 1fr;gap:10px}.f-carac dt{color:var(--texto-2);font-weight:600}.f-carac dd{margin:0;font-weight:600}
 .f-cat{font-size:12.5px;color:var(--texto-2)}
 .f-bots{display:grid;gap:8px;margin-top:6px}
 .f-bots .btn-sec{margin-top:0}
@@ -1054,11 +1055,19 @@ const FICHA = { c: "", i: 0, v: [], vi: 0 };
 let DET = null, detPidiendo = false, fichaEnlaceHecho = false;
 const ICO_WA = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15L2 22l5.2-1.4A10 10 0 1012 2zm0 18a8 8 0 01-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1112 20zm4.4-5.8c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.5 6.5 0 01-3.2-2.8c-.1-.2 0-.4.1-.5l.4-.5c.1-.2.1-.3 0-.5l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.3a2.9 2.9 0 00-.9 2.1c0 1.3.9 2.5 1 2.6a10 10 0 003.9 3.4c1.8.7 1.8.5 2.2.5.3 0 1.2-.5 1.4-1 .2-.5.2-.9.1-1z"/></svg>';
 function fichaActiva(){ return T.ficha === true; }
+// Características de la ficha (detalles.json "k"): una por línea, "Nombre: Valor"
+function caracHTML(k){
+  const L = String(k || "").split("\n").map(s => s.trim()).filter(Boolean);
+  if (!L.length) return "";
+  return '<dl class="f-carac">' + L.map(l => { const i = l.indexOf(":");
+    return (i > 0 && i < 45) ? '<div><dt>' + esc(l.slice(0, i).trim()) + '</dt><dd>' + esc(l.slice(i + 1).trim()) + '</dd></div>'
+                            : '<div><dd style="grid-column:1 / -1">' + esc(l) + '</dd></div>'; }).join("") + '</dl>';
+}
 function baseUrl(u){ return String(u || "").split("?")[0]; }
 function fotoGrande(u){ return String(u || "").replace(/-400\.webp/, "-900.webp"); }
 function fotosDe(p){
   const ex = ((DET && DET[p.c] && DET[p.c].f) || []).filter(u => baseUrl(u) !== baseUrl(p.i));
-  return (p.i ? [p.i] : []).concat(ex).slice(0, 5);
+  return (p.i ? [p.i] : []).concat(ex).slice(0, 8);
 }
 function enlaceProducto(c){
   const u = new URL(location.href);
@@ -1116,7 +1125,7 @@ function pintarFicha(c){
         '<div>' + disp + '</div>' +
         '<div class="accion f-acc" id="fichaAccion">' + accionHTML(p) + '</div>' +
         (det === null ? '<div class="esq-l" style="width:85%;margin-top:10px"></div><div class="esq-l" style="width:60%"></div>'
-                      : (det.d ? '<p class="f-desc">' + esc(det.d) + '</p>' : '')) +
+                      : ((det.d ? '<p class="f-desc">' + esc(det.d) + '</p>' : '') + caracHTML(det.k))) +
         (p.g && p.g !== SIN_CATEGORIA ? '<div class="f-cat">Categoría: ' + esc(nombre(p.g)) + '</div>' : '') +
         '<div class="f-bots">' +
           '<button class="f-compartir" type="button" id="fCompartir2"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg> Compartir este producto</button>' +
