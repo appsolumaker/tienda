@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="es-VE" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Estrénalo · Detal y mayor (ejemplo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fotos.micontrolmaster.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --verde:#2F9E4F;
+  --verde-claro:#EAF7EE;
+  --amarillo:#FFC91D;
+  --lila:#F1ECFC;
+  --morado:#6D28C9;
+  --fondo:#F7F8FA;
+  --carta:#FFFFFF;
+  --foto:#FFFFFF;
+  --texto:#14211A;
+  --texto-2:#5F6E65;
+  --linea:#E8ECEA;
+  --rojo:#E23D28;
+  --wa:#25D366;
+  --r:16px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--texto);
+  font-family:Poppins,"Segoe UI",system-ui,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;font-size:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select{font-family:inherit;font-size:16px}
+:focus-visible{outline:2px solid var(--verde);outline-offset:2px;border-radius:8px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.demo{background:var(--verde-claro);color:var(--verde);text-align:center;font-size:12.5px;font-weight:600;padding:7px 16px}
+
+.tope{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:var(--carta);border-bottom:1px solid var(--linea)}
+.tope-in{max-width:1120px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.logo{display:flex;flex-direction:column;line-height:1;letter-spacing:-.3px}
+.logo .l1{font-weight:800;font-size:22px;color:var(--verde)}
+.logo .l2{font-weight:600;font-size:12px;color:var(--texto-2);letter-spacing:.2px}
+.btn-carrito{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--verde);
+  padding:9px 15px;border-radius:999px;font-weight:600;color:#fff;font-size:14px}
+.pill{background:var(--amarillo);color:#33280A;border-radius:999px;min-width:22px;height:22px;
+  display:grid;place-items:center;font-size:12.5px;font-weight:700;padding:0 6px}
+
+.tasa{background:var(--verde-claro);color:var(--verde);font-size:13px}
+.tasa-in{max-width:1120px;margin:0 auto;padding:8px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tasa b{font-weight:700}
+
+.controles{position:sticky;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:30;background:var(--carta);border-bottom:1px solid var(--linea)}
+.controles-in{max-width:1120px;margin:0 auto;padding:12px 16px 10px}
+.buscador{position:relative}
+.buscador input{width:100%;padding:12px 14px 12px 40px;border-radius:12px;border:1px solid var(--linea);
+  background:var(--fondo);color:var(--texto);font-weight:500}
+.buscador input::placeholder{color:var(--texto-2);font-weight:400}
+.buscador svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:.45}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:11px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;padding:7px 15px;border-radius:999px;border:1px solid var(--linea);
+  background:var(--carta);color:var(--texto-2);font-size:13.5px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--texto);border-color:var(--texto);color:var(--carta);font-weight:600}
+
+.modos{max-width:1120px;margin:0 auto;padding:14px 16px 0}
+.modos-tit{font-size:13px;font-weight:700;color:var(--texto);margin:0 0 8px}
+.modos-fila{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.modos-fila::-webkit-scrollbar{display:none}
+.modo{white-space:nowrap;padding:9px 15px;border-radius:11px;border:1px solid var(--linea);
+  background:var(--carta);color:var(--texto-2);font-size:13.5px;font-weight:600}
+.modo[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:#fff}
+.modo-ayuda{font-size:13px;color:var(--texto-2);margin:8px 0 0;line-height:1.45}
+
+main{max-width:1120px;margin:0 auto;padding:14px 16px 40px}
+.conteo{color:var(--texto-2);font-size:13px;margin:0 0 12px}
+.banda{display:flex;align-items:center;gap:9px;margin:22px 0 12px;font-weight:700;font-size:15.5px}
+.banda:first-child{margin-top:0}
+.banda i{flex:1;height:1px;background:var(--linea)}
+.rejilla{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:620px){.rejilla{grid-template-columns:repeat(3,1fr);gap:16px}}
+@media(min-width:920px){.rejilla{grid-template-columns:repeat(4,1fr)}}
+
+.card{background:var(--carta);border:1px solid var(--linea);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.card.sin{opacity:.6}
+.foto-caja{position:relative;background:var(--foto);border-bottom:1px solid var(--linea)}
+.foto{aspect-ratio:1/1;display:block;width:100%;height:auto;object-fit:contain;padding:8px;background:#fff}
+.etq{position:absolute;top:9px;left:9px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--carta);color:var(--texto-2);border:1px solid var(--linea)}
+.etq.poco{background:#FFF6DB;color:#7A5800;border-color:#FFE9A8}
+.etq.no{color:var(--rojo)}
+.card-b{padding:12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.nom{font-size:14px;font-weight:500;line-height:1.35;margin:0;min-height:38px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nivel{font-size:12px;font-weight:700;color:var(--morado);background:var(--lila);
+  padding:3px 10px;border-radius:999px;width:max-content;margin-top:5px}
+.nivel.mayor{color:var(--verde);background:var(--verde-claro)}
+.tachado{font-size:13px;color:var(--texto-2);text-decoration:line-through;margin-top:4px}
+.precio-fila{display:flex;align-items:center;gap:8px;margin-top:1px;flex-wrap:wrap}
+.precio{font-weight:800;font-size:21px;letter-spacing:-.6px}
+.off{background:var(--rojo);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px}
+.bs{font-size:13px;color:var(--texto-2);margin-top:-1px}
+
+.escala{margin-top:9px;border-top:1px dashed var(--linea);padding-top:7px}
+.escala .e-l{display:flex;justify-content:space-between;font-size:13px;color:var(--texto-2);padding:2px 0}
+.escala .e-l b{font-weight:700;color:var(--texto)}
+.escala .e-l.activo b{color:var(--verde)}
+
+.add{margin-top:12px;background:var(--amarillo);color:#33280A;font-weight:700;padding:12px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;gap:7px;font-size:13.5px;letter-spacing:.2px}
+.add:disabled{background:var(--fondo);color:var(--texto-2);cursor:not-allowed}
+
+.vacio{text-align:center;padding:50px 20px;color:var(--texto-2);font-size:14px}
+.vacio b{display:block;color:var(--texto);font-size:16px;font-weight:700;margin-bottom:5px}
+.cargando{text-align:center;color:var(--texto-2);font-size:13px;padding:18px}
+footer{border-top:1px solid var(--linea);background:var(--carta);color:var(--texto-2);font-size:13px}
+.foot-in{max-width:1120px;margin:0 auto;padding:22px 16px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:4px}
+
+.velo{position:fixed;inset:0;background:rgba(20,33,26,.45);z-index:50;display:none}
+.velo.on{display:block}
+.gaveta{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--carta);border-radius:22px 22px 0 0;
+  max-height:88vh;display:none;flex-direction:column;box-shadow:0 -10px 40px rgba(20,33,26,.18)}
+.gaveta.on{display:flex}
+@media(min-width:720px){.gaveta{left:auto;right:0;top:0;bottom:0;width:440px;max-height:none;border-radius:0}}
+.g-top{padding:16px 18px 12px;border-bottom:1px solid var(--linea);display:flex;align-items:center;gap:10px}
+.g-top h2{font-size:17px;font-weight:700;margin:0}
+.cerrar{margin-left:auto;width:34px;height:34px;border-radius:50%;background:var(--fondo);display:grid;place-items:center;font-size:16px;color:var(--texto-2)}
+.g-cuerpo{overflow-y:auto;padding:12px 18px;flex:1;-webkit-overflow-scrolling:touch}
+.g-pie{border-top:1px solid var(--linea);padding:14px 18px calc(18px + env(safe-area-inset-bottom,0px));background:var(--carta)}
+
+.linea{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid var(--linea)}
+.linea:last-child{border-bottom:0}
+.linea .mini{width:60px;height:60px;border-radius:12px;background:#fff;border:1px solid var(--linea);flex:0 0 auto;overflow:hidden}
+.linea .mini img{width:100%;height:100%;object-fit:contain;padding:3px;display:block}
+.linea .info{flex:1;min-width:0}
+.linea .info p{margin:0;font-size:13.5px;line-height:1.3;font-weight:600}
+.linea .info small{color:var(--texto-2);font-size:13px;display:block}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;margin-top:5px}
+.tag.mayor{background:var(--verde-claro);color:var(--verde)}
+.tag.detal{background:var(--lila);color:var(--morado)}
+.pista{font-size:13px;color:var(--verde);font-weight:600;margin-top:5px;line-height:1.35}
+.cant{display:flex;align-items:center;border:1px solid var(--linea);border-radius:10px;overflow:hidden;margin-top:8px;width:max-content}
+.cant button{width:34px;height:34px;font-size:17px;color:var(--verde);font-weight:700;background:var(--fondo)}
+.cant button:disabled{color:var(--texto-2);opacity:.5}
+.cant input{width:60px;height:34px;text-align:center;font-weight:700;font-size:15px;border:0;background:transparent;color:var(--texto);-moz-appearance:textfield}
+.cant input::-webkit-outer-spin-button,.cant input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.quitar{color:var(--rojo);font-size:13px;font-weight:600;margin-top:6px;display:block}
+
+.totales{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px;color:var(--texto-2)}
+.totales.grande{font-size:19px;color:var(--texto);font-weight:800;margin-bottom:6px}
+.ahorro{background:var(--verde-claro);color:var(--verde);border-radius:11px;padding:9px 12px;font-size:13.5px;font-weight:600;margin:8px 0}
+.nota{font-size:13px;color:var(--texto-2);margin:8px 0 12px;line-height:1.4}
+.btn-wa{width:100%;background:var(--wa);color:#04321A;font-weight:700;padding:14px;border-radius:13px;
+  display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
+.btn-wa:disabled{opacity:.6;cursor:not-allowed}
+.btn-sec{width:100%;padding:12px;border-radius:13px;border:1px solid var(--linea);color:var(--texto-2);font-weight:600;margin-top:8px}
+
+.modal{position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(440px,calc(100vw - 32px));max-height:86vh;overflow-y:auto;background:var(--carta);
+  border-radius:20px;box-shadow:0 20px 60px rgba(20,33,26,.28);display:none}
+.modal.on{display:block}
+.m-cuerpo{padding:20px}
+.m-cuerpo h3{font-size:18px;font-weight:800;margin:0 0 6px;letter-spacing:-.3px}
+.m-cuerpo p{margin:0 0 14px;color:var(--texto-2);font-size:14px;line-height:1.45}
+.campo{margin-bottom:11px}
+.campo label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.campo input,.campo select{width:100%;padding:11px 12px;border-radius:11px;border:1px solid var(--linea);background:var(--fondo);color:var(--texto)}
+.campo input::placeholder{color:var(--texto-2);opacity:.75}
+.fila{display:flex;gap:10px}
+.fila .campo{flex:1}
+.ci{display:flex;gap:8px}
+.ci select{width:76px;flex:0 0 auto}
+.err{color:var(--rojo);font-size:13.5px;margin:2px 0 10px;display:none;line-height:1.4}
+.err.on{display:block}
+.btn-pri{width:100%;background:var(--verde);color:#fff;font-weight:700;padding:13px;border-radius:13px;
+  display:flex;align-items:center;justify-content:center;gap:8px}
+.aviso-ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:21px;margin-bottom:10px;background:var(--fondo)}
+.resumen{background:var(--fondo);border-radius:13px;padding:13px 14px;font-size:13.5px;margin-bottom:12px}
+.resumen .r-l{display:flex;justify-content:space-between;gap:10px;padding:3px 0;color:var(--texto-2)}
+.resumen .r-l span:last-child{color:var(--texto);font-weight:500;text-align:right}
+.resumen .r-l.tot{border-top:1px solid var(--linea);margin-top:7px;padding-top:8px;font-weight:700;color:var(--texto)}
+.wa-prev{background:#EAF7EF;color:#0D3D22;border-radius:13px;padding:12px 13px;font-size:13px;white-space:pre-wrap;
+  font-family:ui-monospace,Menlo,monospace;line-height:1.45;max-height:220px;overflow-y:auto;margin-bottom:14px}
+
+.sp{width:15px;height:15px;border:2px solid rgba(0,0,0,.2);border-top-color:#04321A;border-radius:50%;display:inline-block;animation:giro .7s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
+
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(14px);
+  background:#14211A;color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:500;
+  z-index:80;opacity:0;pointer-events:none;transition:.22s ease;box-shadow:0 8px 24px rgba(20,33,26,.25);max-width:90vw}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div class="demo">Vista de ejemplo · productos y precios de demostración</div>
+
+<header class="tope">
+  <div class="tope-in">
+    <div class="logo"><span class="l1">Estrénalo</span><span class="l2">DETAL Y MAYOR</span></div>
+    <button class="btn-carrito" onclick="abrirCarrito()" aria-label="Ver tu pedido">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.3h11L21 7H6"/></svg>
+      <span class="pill" id="pillCant">0</span>
+    </button>
+  </div>
+</header>
+
+<div class="tasa">
+  <div class="tasa-in"><span>Tasa BCV: <b id="tasaTxt">—</b> Bs por $</span></div>
+</div>
+
+<div class="controles">
+  <div class="controles-in">
+    <div class="buscador">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Buscar producto" oninput="filtrar()" autocomplete="off">
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</div>
+
+<div class="modos">
+  <p class="modos-tit">¿Qué precio quieres ver?</p>
+  <div class="modos-fila" id="modos"></div>
+  <p class="modo-ayuda" id="modoAyuda"></p>
+</div>
+
+<main>
+  <p class="conteo" id="conteo"></p>
+  <div id="contenido"></div>
+  <div class="cargando" id="masAbajo" style="display:none">Cargando más productos…</div>
+  <div class="vacio" id="vacio" style="display:none">
+    <b>Sin resultados</b>
+    Prueba con otro nombre o revisa las categorías.
+  </div>
+</main>
+
+<footer>
+  <div class="foot-in">
+    <span>Estrénalo · Ventas al detal y al mayor</span>
+    <span>El precio de mayor se aplica solo cuando llevas la cantidad mínima del mismo producto. El envío se acuerda por WhatsApp.</span>
+  </div>
+</footer>
+
+<div class="velo" id="velo" onclick="cerrarTodo()"></div>
+
+<aside class="gaveta" id="gaveta" role="dialog" aria-label="Tu pedido">
+  <div class="g-top">
+    <h2>Tu pedido</h2>
+    <button class="cerrar" onclick="cerrarTodo()" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="g-cuerpo" id="lineas"></div>
+  <div class="g-pie" id="piePedido"></div>
+</aside>
+
+<div class="modal" id="mDatos" role="dialog" aria-label="Tus datos">
+  <div class="m-cuerpo">
+    <h3>Solo faltan tus datos</h3>
+    <p>Con esto la tienda prepara tu pedido y te ubica en el sistema.</p>
+    <div class="fila">
+      <div class="campo"><label for="f_nom">Nombre</label><input id="f_nom" placeholder="Ej: María"></div>
+      <div class="campo"><label for="f_ape">Apellido</label><input id="f_ape" placeholder="Ej: Pérez"></div>
+    </div>
+    <div class="campo">
+      <label for="f_ci">Cédula o RIF</label>
+      <div class="ci">
+        <select id="f_tipo"><option>V</option><option>E</option><option>J</option></select>
+        <input id="f_ci" inputmode="numeric" placeholder="12345678">
+      </div>
+    </div>
+    <div class="campo"><label for="f_neg">Nombre de tu negocio (opcional)</label><input id="f_neg" placeholder="Ej: Bodega Los Andes"></div>
+    <div class="campo"><label for="f_tel">Teléfono (WhatsApp)</label><input id="f_tel" inputmode="tel" placeholder="0414 1234567"></div>
+    <div class="campo"><label for="f_dir">Ciudad o zona de entrega</label><input id="f_dir" placeholder="Ej: Valencia, Av. Bolívar"></div>
+    <div class="err" id="errDatos"></div>
+    <button class="btn-wa" id="btnEnviar" onclick="enviarPedido()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15L2 22l5.2-1.4A10 10 0 1012 2zm0 18a8 8 0 01-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1112 20zm4.4-5.8c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.5 6.5 0 01-3.2-2.8c-.1-.2 0-.4.1-.5l.4-.5c.1-.2.1-.3 0-.5l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.3a2.9 2.9 0 00-.9 2.1c0 1.3.9 2.5 1 2.6a10 10 0 003.9 3.4c1.8.7 1.8.5 2.2.5.3 0 1.2-.5 1.4-1 .2-.5.2-.9.1-1z"/></svg>
+      Enviar pedido por WhatsApp
+    </button>
+    <button class="btn-sec" onclick="cerrarModales()">Volver al pedido</button>
+  </div>
+</div>
+
+<div class="modal" id="mFinal" role="dialog" aria-label="Pedido enviado">
+  <div class="m-cuerpo">
+    <div class="aviso-ico">✅</div>
+    <h3 id="finTitulo">Pedido enviado</h3>
+    <p>Así queda el mensaje que se abre en WhatsApp, y el pedido queda registrado en el sistema de la tienda.</p>
+    <div class="resumen" id="resDatos"></div>
+    <div class="wa-prev" id="waPrev"></div>
+    <p style="margin-bottom:12px">Esta es una vista de ejemplo, así que no se envió nada.</p>
+    <button class="btn-pri" onclick="cerrarTodo()">Entendido</button>
+  </div>
+</div>
+
+<div class="modal" id="mAviso" role="alertdialog" aria-label="Aviso">
+  <div class="m-cuerpo">
+    <div class="aviso-ico" id="avisoIco">ℹ️</div>
+    <h3 id="avisoTit">Aviso</h3>
+    <p id="avisoTxt"></p>
+    <button class="btn-pri" onclick="cerrarAviso()">Entendido</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══════════ CONFIGURACIÓN DEL EJEMPLO ══════════
+const NEGOCIO = "Estrénalo";
+const TASA = 930.00;
+// Escala de precios: desde cuántas piezas del mismo producto aplica cada precio, y cuánto se descuenta del detal.
+const NIVELES = [
+  {min:1,  pct:0,    etq:"Detal"},
+  {min:3,  pct:0.08, etq:"3 o más"},
+  {min:6,  pct:0.12, etq:"6 o más"},
+  {min:12, pct:0.16, etq:"12 o más"}
+];
+
+const F = "https://fotos.micontrolmaster.com/ndpve/";
+// p = precio al detal. s = existencia de ejemplo.
+const PRODUCTOS = [
+  {c:"P16",  n:"Olla de presión eléctrica Roccia", g:"Electrodomésticos", i:"7e5013f7452c4e36920b-400.webp?v=1794412563177", p:93.75, s:40},
+  {c:"P5",   n:"Balanza digital de cocina 10 kg", g:"Electrodomésticos", i:"8ee908dc39ea4600bad6-400.webp?v=1794157326617", p:6.25, s:80},
+  {c:"P1",   n:"Romana 200 kg Roccia", g:"Electrodomésticos", i:"6da7084343194b2cb898-400.webp?v=1793589361567", p:62.5, s:9},
+  {c:"P357", n:"Ventilador recargable F39 20000mAh Uniqcell", g:"Electrodomésticos", i:"4cbc6eb8eb144b5ba1ed-400.webp?v=1794519305735", p:56.25, s:155},
+  {c:"P12",  n:"Ventilador recargable 8\" Roccia", g:"Electrodomésticos", i:"63bfd4b1fd0443d99c3b-400.webp?v=1794518425321", p:56.25, s:0},
+  {c:"P259", n:"Cargador Mi 67W tipo C", g:"Cargadores y energía", i:"ad5936902c1c4d86a03a-400.webp?v=1794253801974", p:10, s:100},
+  {c:"P20",  n:"Cargador de carro 5 en 1 retráctil carga rápida", g:"Cargadores y energía", i:"45464da91e52460ba463-400.webp?v=1794156521786", p:16.25, s:45},
+  {c:"P380", n:"Power bank 30000mAh con panel solar 22.5W Uniqcell", g:"Cargadores y energía", i:"610c3c5820a04bd6ad71-400.webp?v=1794672139980", p:50, s:39},
+  {c:"P71",  n:"Protector de voltaje 110V hasta 8 BTU Everwell", g:"Cargadores y energía", i:"5bd77321724342df8d7b-400.webp?v=1794409272755", p:10, s:42},
+  {c:"P382", n:"Batería Energizer AA original", g:"Cargadores y energía", i:"1ee44bf827274cec8966-400.webp?v=1794838668871", p:4, s:60},
+  {c:"P80",  n:"Audífonos inalámbricos F9", g:"Audio", i:"097de72e8eab433fa026-400.webp?v=1794407706830", p:5, s:120},
+  {c:"P124", n:"Micrófono inalámbrico K10", g:"Audio", i:"8be64f975b294c4b82c3-400.webp?v=1794246892625", p:20, s:30},
+  {c:"P395", n:"Secador de cabello 5 en 1", g:"Cuidado personal", i:"98b26360039a449fb89e-400.webp?v=1794937628268", p:17.5, s:28},
+  {c:"P173", n:"Set cepillo secador y plancha", g:"Cuidado personal", i:"df13e6d2781a4dc48602-400.webp?v=1794264066353", p:31.25, s:20},
+  {c:"P93",  n:"Termo vaso Stanley unicolor", g:"Salud y fitness", i:"f7928e7d56e0408ab9fd-400.webp?v=1794158574877", p:16.25, s:23},
+  {c:"P137", n:"Guantes de boxeo para niños", g:"Salud y fitness", i:"77ec0d32f0ce40fc988b-400.webp?v=1794517431635", p:18.75, s:10},
+  {c:"P363", n:"Patineta eléctrica 6.5\" con bluetooth, música y luces", g:"Juguetería", i:"3e3034f1230f47569411-400.webp?v=1794521060664", p:125, s:89},
+  {c:"P365", n:"Monopatín 3 en 1 plegable con asiento, luces y música", g:"Juguetería", i:"9ac550e78a19412c95ff-400.webp?v=1794506963995", p:35, s:32},
+  {c:"P47",  n:"Juego de dados 23 piezas alto impacto 1/2\" Roccia", g:"Herramientas", i:"bfd2705944174e2dbaa7-400.webp?v=1794067544363", p:56.25, s:14},
+  {c:"P140", n:"Pistola de remache", g:"Herramientas", i:"a7d3a6a971bb4b4bbfdf-400.webp?v=1794410895071", p:16.25, s:10},
+  {c:"P28",  n:"Bomba 1/2 HP Roccia aleación", g:"Herramientas", i:"71b5b4e01ed143008a79-400.webp?v=1794674122539", p:40, s:6},
+  {c:"P377", n:"Cámara de seguridad exterior doble lente WiFi V380", g:"Hogar", i:"e9dce10fc20c4d4ebd9c-400.webp?v=1794751195868", p:60, s:24},
+  {c:"P106", n:"Platera sencilla 85 cm", g:"Hogar", i:"42ee2ee9473346739373-400.webp?v=1794430375673", p:31.25, s:7},
+  {c:"P218", n:"Sofá inflable portátil", g:"Hogar", i:"07ea9dcc6db049b2a63e-400.webp?v=1794238046511", p:26.25, s:0}
+];
+
+// ══════════ PRECIOS ══════════
+function r2(v){ return Math.round(v*100)/100; }
+function precioNivel(p, k){ return r2(p.p * (1 - NIVELES[k].pct)); }
+function nivelDe(cant){ let k = 0; NIVELES.forEach((n,i)=>{ if(cant >= n.min) k = i; }); return k; }
+function precioDe(p, cant){ return precioNivel(p, nivelDe(cant)); }
+function siguienteNivel(cant){ const k = NIVELES.findIndex(n => n.min > cant); return k < 0 ? null : k; }
+
+let modo = "auto";   // "auto" o el número del nivel
+const MODOS = [{id:"auto", etq:"Automático"}].concat(NIVELES.map((n,i)=>({id:i, etq:n.etq})));
+const mins = NIVELES.slice(1).map(n=>n.min);
+function ayuda(id){
+  if(id === "auto") return `Verás el precio al detal, y baja solo cuando llevas ${mins.slice(0,-1).join(", ")} o ${mins[mins.length-1]} piezas del mismo producto.`;
+  if(id === 0) return "Mostrando el precio al detal, para comprar por pieza.";
+  const n = NIVELES[id];
+  return `Mostrando el precio para ${n.min} piezas o más del mismo producto. Al agregar, el pedido arranca en ${n.min}.`;
+}
+
+let filtrados = [...PRODUCTOS], categoria = "", pintados = 0, carrito = {};
+const LOTE = 8;
+
+function bs(v){return (v*TASA).toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function usd(v){return v.toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function num(v){return v.toLocaleString("es-VE");}
+function prod(c){return PRODUCTOS.find(p=>p.c===c);}
+function foto(p){ return `<img class="foto" src="${F}${p.i}" alt="${p.n.replace(/"/g,'&quot;')}" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`; }
+
+document.getElementById("tasaTxt").textContent = usd(TASA);
+document.getElementById("modos").innerHTML = MODOS.map(m=>
+  `<button class="modo" aria-pressed="${m.id===modo}" onclick="setModo(${m.id==="auto"?"'auto'":m.id})">${m.etq}</button>`).join("");
+document.getElementById("modoAyuda").textContent = ayuda(modo);
+
+function setModo(id){
+  modo = id;
+  document.querySelectorAll(".modo").forEach((b,i)=>b.setAttribute("aria-pressed", MODOS[i].id===id));
+  document.getElementById("modoAyuda").textContent = ayuda(id);
+  filtrar();
+}
+
+const cats = [...new Set(PRODUCTOS.map(p=>p.g))];
+document.getElementById("chips").innerHTML =
+  `<button class="chip" aria-pressed="true" onclick="setCat('',this)">Todo</button>` +
+  cats.map(c=>`<button class="chip" aria-pressed="false" onclick="setCat('${c}',this)">${c}</button>`).join("");
+
+function setCat(c,btn){
+  categoria = c;
+  document.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed","false"));
+  btn.setAttribute("aria-pressed","true");
+  filtrar();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function sinAcentos(t){ return t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); }
+function filtrar(){
+  const q = sinAcentos(document.getElementById("q").value.trim());
+  filtrados = PRODUCTOS.filter(p=>{
+    if(categoria && p.g!==categoria) return false;
+    return !q || sinAcentos(p.n).includes(q);
+  });
+  pintados = 0;
+  const cont = document.getElementById("contenido");
+  cont.innerHTML = ""; cont.dataset.ultimaCat = "";
+  document.getElementById("vacio").style.display = filtrados.length ? "none" : "block";
+  document.getElementById("conteo").textContent =
+    filtrados.length ? `${filtrados.length} producto${filtrados.length>1?"s":""}` + (categoria?` en ${categoria}`:"") : "";
+  pintarLote();
+}
+
+function etiqueta(s){
+  if(s<=0) return `<span class="etq no">Agotado</span>`;
+  if(s<NIVELES[NIVELES.length-1].min) return `<span class="etq poco">Pocas unidades</span>`;
+  return "";
+}
+
+function tarjeta(p){
+  const k = modo === "auto" ? 0 : modo;
+  const precio = precioNivel(p, k);
+  const off = Math.round(NIVELES[k].pct*100);
+  const enPedido = carrito[p.c] || 0;
+
+  let bloque = "";
+  if(modo === "auto"){
+    bloque = `<div class="escala">` + NIVELES.slice(1).map((n,j)=>{
+      const i = j+1, activo = enPedido>0 && nivelDe(enPedido)===i;
+      return `<div class="e-l ${activo?"activo":""}"><span>${n.etq}</span><b>$${usd(precioNivel(p,i))}</b></div>`;
+    }).join("") + `</div>`;
+  }
+
+  return `
+  <article class="card${p.s<=0?" sin":""}">
+    <div class="foto-caja">${foto(p)}${etiqueta(p.s)}</div>
+    <div class="card-b">
+      <p class="nom">${p.n}</p>
+      <span class="nivel ${k===0?"":"mayor"}">${k===0?"Detal":"Mayor · "+NIVELES[k].etq}</span>
+      ${off>0 ? `<span class="tachado">$${usd(p.p)}</span>` : ""}
+      <div class="precio-fila">
+        <span class="precio">$${usd(precio)}</span>
+        ${off>0 ? `<span class="off">-${off}%</span>` : ""}
+      </div>
+      <span class="bs">Bs ${bs(precio)} c/u</span>
+      ${bloque}
+      <button class="add" ${p.s<=0?"disabled":""} onclick="agregar('${p.c}',this)">
+        ${p.s<=0 ? "AGOTADO" : (enPedido ? "AGREGAR MÁS" : "AGREGAR")}
+      </button>
+    </div>
+  </article>`;
+}
+
+function pintarLote(){
+  const cont = document.getElementById("contenido");
+  const trozo = filtrados.slice(pintados, pintados + LOTE);
+  let ultimaCat = cont.dataset.ultimaCat || "";
+  let html = "", abierta = false;
+  trozo.forEach(p=>{
+    if(p.g !== ultimaCat){
+      if(abierta) html += `</div>`;
+      html += `<div class="banda">${p.g}<i></i></div><div class="rejilla">`;
+      ultimaCat = p.g; abierta = true;
+    } else if(!abierta){
+      html += `<div class="rejilla">`; abierta = true;
+    }
+    html += tarjeta(p);
+  });
+  if(abierta) html += `</div>`;
+  cont.insertAdjacentHTML("beforeend", html);
+  cont.dataset.ultimaCat = ultimaCat;
+  pintados += trozo.length;
+  document.getElementById("masAbajo").style.display = pintados < filtrados.length ? "block" : "none";
+}
+
+window.addEventListener("scroll", ()=>{
+  if(pintados >= filtrados.length) return;
+  if(window.innerHeight + window.scrollY > document.body.offsetHeight - 500) pintarLote();
+});
+
+// ══════════ PEDIDO ══════════
+function agregar(c, btn){
+  const p = prod(c);
+  const actual = carrito[c] || 0;
+  const minimo = modo === "auto" ? 1 : NIVELES[modo].min;
+
+  if(minimo > 1 && actual < minimo){
+    if(p.s < minimo){
+      aviso("No alcanza para ese precio",
+        `De <b>${p.n}</b> hay ${num(p.s)} disponibles y el precio que estás viendo es desde ${num(minimo)} piezas. Te agregamos las ${num(p.s)} al precio que les corresponde.`, "⚠️");
+      carrito[c] = p.s;
+    } else {
+      carrito[c] = minimo;
+      toast(`Agregadas ${num(minimo)} piezas`);
+    }
+  } else {
+    if(actual + 1 > p.s){
+      aviso("No hay más disponibles", `De <b>${p.n}</b> quedan ${num(p.s)} y ya las tienes todas en tu pedido.`, "⚠️");
+      return;
+    }
+    carrito[c] = actual + 1;
+    toast("Agregado: " + p.n.slice(0,26) + (p.n.length>26?"…":""));
+  }
+  refrescarPill();
+  btn.textContent = "AGREGAR MÁS";
+}
+
+function refrescarPill(){
+  document.getElementById("pillCant").textContent = num(Object.values(carrito).reduce((a,b)=>a+b,0));
+}
+function totalUSD(){ return r2(Object.entries(carrito).reduce((s,[c,q])=>s + precioDe(prod(c),q)*q, 0)); }
+function totalDetal(){ return r2(Object.entries(carrito).reduce((s,[c,q])=>s + prod(c).p*q, 0)); }
+
+function abrirCarrito(){
+  pintarCarrito();
+  document.getElementById("velo").classList.add("on");
+  document.getElementById("gaveta").classList.add("on");
+}
+
+function pintarCarrito(){
+  const cont = document.getElementById("lineas");
+  const pie  = document.getElementById("piePedido");
+  const items = Object.entries(carrito);
+
+  if(!items.length){
+    cont.innerHTML = `<div class="vacio"><b>Tu pedido está vacío</b>Agrega productos y aquí verás el precio que te toca según la cantidad.</div>`;
+    pie.innerHTML = `<button class="btn-sec" onclick="cerrarTodo()">Seguir viendo productos</button>`;
+    return;
+  }
+
+  cont.innerHTML = items.map(([c,q])=>{
+    const p = prod(c), k = nivelDe(q), pr = precioDe(p,q), sig = siguienteNivel(q);
+    let pista = "";
+    if(sig !== null && p.s >= NIVELES[sig].min){
+      const faltan = NIVELES[sig].min - q;
+      pista = `<div class="pista">Agrega ${num(faltan)} más y cada una te queda en $${usd(precioNivel(p,sig))}</div>`;
+    }
+    return `<div class="linea">
+      <div class="mini"><img src="${F}${p.i}" alt="" loading="lazy"></div>
+      <div class="info">
+        <p>${p.n}</p>
+        <small>$${usd(pr)} c/u · Bs ${bs(pr)}</small>
+        <span class="tag ${k===0?"detal":"mayor"}">${k===0?"Precio al detal":"Precio al mayor · "+NIVELES[k].etq}</span>
+        ${pista}
+        <div class="cant">
+          <button onclick="cambiar('${c}',-1)" aria-label="Quitar una">−</button>
+          <input type="number" value="${q}" min="1" max="${p.s}" onchange="fijar('${c}',this)" aria-label="Cantidad">
+          <button onclick="cambiar('${c}',1)" ${q>=p.s?"disabled":""} aria-label="Agregar una">+</button>
+        </div>
+        <button class="quitar" onclick="cambiar('${c}',-999)">Quitar del pedido</button>
+      </div>
+      <div style="text-align:right;font-weight:700;font-size:14px">$${usd(r2(pr*q))}</div>
+    </div>`;
+  }).join("");
+
+  const t = totalUSD(), ahorro = r2(totalDetal() - t);
+  pie.innerHTML = `
+    <div class="totales grande"><span>Total</span><span>$${usd(t)}</span></div>
+    <div class="totales"><span>En bolívares (tasa BCV ${usd(TASA)})</span><span>Bs ${bs(t)}</span></div>
+    ${ahorro > 0 ? `<div class="ahorro">Te ahorras $${usd(ahorro)} comprando al mayor</div>` : ""}
+    <p class="nota">El envío no está incluido. Se acuerda contigo por WhatsApp según tu zona.</p>
+    <button class="btn-wa" onclick="pedirDatos()">Finalizar pedido por WhatsApp</button>
+    <button class="btn-sec" onclick="cerrarTodo()">Seguir comprando</button>`;
+}
+
+function cambiar(c, d){
+  const p = prod(c);
+  if(d === -999){ delete carrito[c]; }
+  else {
+    const nuevo = (carrito[c]||0) + d;
+    if(nuevo > p.s){
+      aviso("No hay más disponibles", `De <b>${p.n}</b> hay ${num(p.s)} disponibles.`, "⚠️");
+      return;
+    }
+    if(nuevo <= 0) delete carrito[c]; else carrito[c] = nuevo;
+  }
+  refrescarPill(); pintarCarrito(); filtrarSinMover();
+}
+
+function fijar(c, input){
+  const p = prod(c);
+  const v = Math.floor(Number(input.value));
+  if(!v || v <= 0){ delete carrito[c]; }
+  else if(v > p.s){
+    aviso("Pediste más de lo que hay",
+      `Pediste ${num(v)} de <b>${p.n}</b> y hay ${num(p.s)} disponibles. Dejamos la cantidad en ${num(p.s)}.`, "⚠️");
+    carrito[c] = p.s;
+  } else { carrito[c] = v; }
+  refrescarPill(); pintarCarrito(); filtrarSinMover();
+}
+
+// Repinta las tarjetas (para marcar el nivel activo) sin mover la pantalla.
+function filtrarSinMover(){ const y = window.scrollY; filtrar(); while(pintados < filtrados.length && document.body.offsetHeight < y + window.innerHeight) pintarLote(); window.scrollTo(0,y); }
+
+// ══════════ DATOS Y ENVÍO ══════════
+let pedidoNum = 1;
+
+function pedirDatos(){
+  document.getElementById("gaveta").classList.remove("on");
+  document.getElementById("mDatos").classList.add("on");
+  document.getElementById("velo").classList.add("on");
+}
+
+function enviarPedido(){
+  const err = document.getElementById("errDatos");
+  const d = {
+    nom:f_nom.value.trim(), ape:f_ape.value.trim(), tipo:f_tipo.value,
+    ci:f_ci.value.replace(/\D/g,""), neg:f_neg.value.trim(),
+    tel:f_tel.value.trim(), dir:f_dir.value.trim()
+  };
+  let falla = "";
+  if(!d.nom || !d.ape) falla = "Escribe tu nombre y tu apellido para identificar el pedido.";
+  else if(d.ci.length < 6) falla = "La cédula o RIF debe tener al menos 6 números, sin puntos ni guiones.";
+  else if(d.tel.replace(/\D/g,"").length < 10) falla = "El teléfono debe tener 11 números, empezando por el código de la operadora (0414, 0424…).";
+  else if(!d.dir) falla = "Indica tu ciudad o zona para poder acordar el envío.";
+  if(falla){ err.textContent = falla; err.classList.add("on"); return; }
+  err.classList.remove("on");
+
+  const btn = document.getElementById("btnEnviar");
+  const original = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="sp"></span> Verificando disponibilidad…';
+  setTimeout(()=>{ btn.disabled = false; btn.innerHTML = original; mostrarFinal(d); }, 1200);
+}
+
+function mostrarFinal(d){
+  document.getElementById("mDatos").classList.remove("on");
+  document.getElementById("mFinal").classList.add("on");
+  const t = totalUSD(), ahorro = r2(totalDetal() - t);
+  const items = Object.entries(carrito);
+  const piezas = items.reduce((a,[,q])=>a+q,0);
+  const ref = String(1000000 + Math.floor(Math.random()*9000000));
+
+  document.getElementById("finTitulo").textContent = "Pedido enviado";
+  document.getElementById("resDatos").innerHTML = `
+    <div class="r-l"><span>Cliente</span><span>${d.nom} ${d.ape}${d.neg?" · "+d.neg:""}</span></div>
+    <div class="r-l"><span>Cédula o RIF</span><span>${d.tipo}-${d.ci}</span></div>
+    <div class="r-l"><span>Teléfono</span><span>${d.tel}</span></div>
+    <div class="r-l"><span>Entrega</span><span>${d.dir}</span></div>
+    <div class="r-l tot"><span>Total (${num(piezas)} piezas)</span><span>$${usd(t)}</span></div>
+    <div class="r-l"><span>Tasa BCV ${usd(TASA)}</span><span>Bs ${bs(t)}</span></div>`;
+
+  let txt = `Pedido ${ref} · ${NEGOCIO}\n`;
+  txt += `${d.nom} ${d.ape}${d.neg?" · "+d.neg:""} · ${d.tipo}-${d.ci}\n`;
+  txt += `Entrega: ${d.dir}\n\n`;
+  items.forEach(([c,q])=>{
+    const p = prod(c), k = nivelDe(q), pr = precioDe(p,q);
+    txt += `${num(q)} x ${p.n.length>30?p.n.slice(0,30)+"…":p.n}\n`;
+    txt += `   ${k===0?"detal":"mayor "+NIVELES[k].etq} · $${usd(pr)} c/u = $${usd(r2(pr*q))}\n`;
+  });
+  txt += `\nTotal: $${usd(t)}\n`;
+  if(ahorro > 0) txt += `Ahorro por mayor: $${usd(ahorro)}\n`;
+  txt += `Tasa BCV: ${usd(TASA)}\nTotal en Bs: ${bs(t)}\n\nEl envío se acuerda por este medio.`;
+  document.getElementById("waPrev").textContent = txt;
+}
+
+function aviso(tit, html, ico){
+  document.getElementById("avisoTit").textContent = tit;
+  document.getElementById("avisoTxt").innerHTML = html;
+  document.getElementById("avisoIco").textContent = ico || "ℹ️";
+  document.getElementById("mAviso").classList.add("on");
+  document.getElementById("velo").classList.add("on");
+}
+function cerrarAviso(){
+  document.getElementById("mAviso").classList.remove("on");
+  if(!document.querySelector(".gaveta.on, #mDatos.on, #mFinal.on")) document.getElementById("velo").classList.remove("on");
+}
+function cerrarModales(){
+  document.getElementById("mDatos").classList.remove("on");
+  document.getElementById("mFinal").classList.remove("on");
+  abrirCarrito();
+}
+function cerrarTodo(){
+  document.querySelectorAll(".gaveta,.modal").forEach(e=>e.classList.remove("on"));
+  document.getElementById("velo").classList.remove("on");
+}
+
+let tToast;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(tToast); tToast = setTimeout(()=>t.classList.remove("on"), 2200);
+}
+
+// Que la rueda del mouse no cambie las cantidades.
+document.addEventListener("wheel", e=>{ if(e.target && e.target.type === "number") e.target.blur(); }, {passive:true});
+document.addEventListener("keydown", e=>{ if(e.key === "Escape") cerrarTodo(); });
+
+filtrar();
+</script>
+</body>
+</html>
