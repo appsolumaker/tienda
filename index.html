@@ -265,6 +265,18 @@ main{max-width:1180px;margin:0 auto;padding:16px 16px 40px}
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .precio{font-weight:800;font-size:21px;line-height:1.15;letter-spacing:-.4px;margin-top:6px}
 .bs{font-size:15px;font-weight:700;color:var(--texto);opacity:.78;margin-top:0}
+/* Precios por monto de compra (catálogo con «escala»): los otros precios bajo el de detal */
+.esc{margin-top:7px;border-top:1px dashed var(--linea);padding-top:6px;display:flex;flex-direction:column;gap:2px}
+.esc-l{display:flex;justify-content:space-between;gap:6px;font-size:13.5px;color:var(--texto-2);line-height:1.35;border-radius:6px;padding:1px 4px;margin:0 -4px}
+.esc-l b{color:var(--texto);font-weight:800;white-space:nowrap}
+.esc-l.det{font-size:13.5px;font-weight:700;color:var(--texto-2);letter-spacing:.2px}
+body[data-nivel="2"] .esc-l[data-k="2"],body[data-nivel="3"] .esc-l[data-k="3"]{background:var(--pri-suave);color:var(--pri-sobre-suave)}
+.esc-info{margin:0 0 18px;padding:12px 14px;border-radius:var(--radio);background:var(--carta);border:1px solid var(--linea);font-size:14px;line-height:1.5}
+.esc-info b{font-weight:800}
+.esc-carro{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--pri-suave);color:var(--pri-sobre-suave);font-size:14px;line-height:1.45}
+.esc-carro b{font-weight:800}
+.esc-carro .barra{height:7px;border-radius:999px;background:rgba(0,0,0,.08);margin-top:7px;overflow:hidden}
+.esc-carro .barra i{display:block;height:100%;background:var(--pri);border-radius:999px}
 .card.sin .bs{font-weight:500}
 .accion{margin-top:10px;height:42px}
 .add{width:100%;height:100%;background:var(--acento);color:var(--acento-texto);font-weight:800;border-radius:var(--radio-btn);
@@ -543,6 +555,7 @@ html.con-ficha .card{cursor:pointer}
     <div class="promos-puntos" id="promosPuntos"></div>
   </section>
   <p class="conteo" id="conteo"></p>
+  <div class="esc-info" id="escInfo" hidden></div>
   <div class="rejilla" id="rejilla"></div>
   <div class="cargando" id="masAbajo" style="display:none">Cargando más productos…</div>
   <div class="aviso-pag" id="estado" style="display:none"></div>
@@ -707,7 +720,20 @@ function usd(v){ return Number(v).toLocaleString("es-VE",{minimumFractionDigits:
 function bs(v){ return usd(Number(v) * (CAT ? Number(CAT.tasa) || 0 : 0)); }
 function num(v){ return Number(v).toLocaleString("es-VE"); }
 function prod(c){ return INDICE[String(c)]; }
-function subtotal(p, q){ return r2(p.p * q); }
+// Precios por monto de compra (catálogo con «escala», migración 87 de la app). Sin escala todo es como siempre.
+// Nivel 1 = el precio de detal (p, a $ BCV). Nivel 2 y 3 = p2 y p3 en divisas (si falta, el anterior; pd = detal en divisas).
+function ESC(){ const e = CAT && CAT.tienda && CAT.tienda.escala; return e && Number(e.m2) > 0 ? e : null; }
+function precioNivel(p, k){ return k >= 3 && Number(p.p3) > 0 ? Number(p.p3) : k >= 2 && Number(p.p2) > 0 ? Number(p.p2) : Number(p.pd) || 0; }
+function totalNivel(k){ return r2(Object.entries(carrito).reduce((s, [c, q]) => { const p = prod(c); return s + (p ? r2(precioNivel(p, k) * q) : 0); }, 0)); }
+function nivelCarrito(){
+  const e = ESC(); if (!e) return 1;
+  if (Number(e.m3) > 0 && totalNivel(3) >= Number(e.m3)) return 3;
+  return totalNivel(2) >= Number(e.m2) ? 2 : 1;
+}
+function enDivisas(k){ const e = ESC(); return !!(e && e.div && k > 1); }
+function nombreNivel(k){ const e = ESC() || {}; return String(e["n" + k] || ("Precio " + k)); }
+function precioDe(p, k){ return k > 1 ? precioNivel(p, k) : p.p; }
+function subtotal(p, q, k){ return r2(precioDe(p, k || 1) * q); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
 
 // "ACEITE LA PAMPA 500 ML" → "Aceite La Pampa 500 ml". Solo toca los nombres escritos todo en mayúsculas.
@@ -907,6 +933,7 @@ function aplicarCatalogo(d){
   $("tasaTxt").textContent = usd(d.tasa || 0);
   pintarTienda(d);
   pintarPromos();
+  pintarEscalaInfo();
 
   const visibles = T.agotados === "ocultar" ? CAT.productos.filter(p => p.e !== 0) : CAT.productos;
   const cats = (d.categorias || []).filter(c => c && visibles.some(p => p.g === c));
@@ -1005,8 +1032,8 @@ function pintarLote(){
       <div class="foto-caja">${imagen(p)}${etq}</div>
       <div class="card-b">
         <p class="nom">${esc(p.nv)}</p>
-        <span class="precio">$${usd(p.p)}</span>
-        <span class="bs">Bs ${bs(p.p)}</span>
+        ${ESC() ? '<span class="esc-l det">' + esc(nombreNivel(1)) + '</span>' : ""}<span class="precio">$${usd(p.p)}</span>
+        <span class="bs">Bs ${bs(p.p)}</span>${escalaHTML(p)}
         <div class="accion">${accionHTML(p)}</div>
       </div>`;
     cont.appendChild(d);
@@ -1121,7 +1148,9 @@ function pintarFicha(c){
       '<div class="f-info">' +
         (p.b ? '<div class="f-marca">' + esc(p.b) + '</div>' : '') +
         '<h2 class="f-nom">' + esc(p.nv) + '</h2>' +
+        (ESC() ? '<div class="esc-l det">' + esc(nombreNivel(1)) + '</div>' : '') +
         '<div class="f-precio">' + (tasa > 0 ? '<span class="f-bs">Bs ' + bs(p.p) + '</span><span class="f-usd">$' + usd(p.p) + '</span>' : '<span class="f-bs">$' + usd(p.p) + '</span>') + '</div>' +
+        escalaHTML(p) +
         '<div>' + disp + '</div>' +
         '<div class="accion f-acc" id="fichaAccion">' + accionHTML(p) + '</div>' +
         (det === null ? '<div class="esq-l" style="width:85%;margin-top:10px"></div><div class="esq-l" style="width:60%"></div>'
@@ -1240,8 +1269,44 @@ function refrescarPedido(){
   $("bpCant").textContent = num(unidades);
   $("bpTot").textContent = "$" + usd(total);
   document.body.classList.toggle("con-barra", unidades > 0);
+  if (ESC()){
+    const k = nivelCarrito(), antes = Number(document.body.dataset.nivel) || 1;
+    document.body.dataset.nivel = String(k);
+    if (k > antes) toast("🎉 Tu pedido pasó al precio " + nombreNivel(k) + (enDivisas(k) ? ", en divisas" : ""));
+  }
 }
-function totalUSD(){ return r2(Object.entries(carrito).reduce((s, [c, q]) => { const p = prod(c); return s + (p ? subtotal(p, q) : 0); }, 0)); }
+function totalUSD(){ const k = nivelCarrito(); return r2(Object.entries(carrito).reduce((s, [c, q]) => { const p = prod(c); return s + (p ? subtotal(p, q, k) : 0); }, 0)); }
+// Las filas de los otros precios en la tarjeta y en la ficha
+function escalaHTML(p){
+  const e = ESC(); if (!e) return "";
+  const filas = [2, 3].filter(k => k === 2 || Number(e.m3) > 0).map(k =>
+    '<div class="esc-l" data-k="' + k + '"><span>' + esc(nombreNivel(k)) + '</span><b>$' + usd(precioNivel(p, k)) + '</b></div>');
+  return '<div class="esc">' + filas.join("") + '</div>';
+}
+// El aviso de arriba (cómo funcionan los precios) y la marca del nivel del carrito
+function pintarEscalaInfo(){
+  const e = ESC(), box = $("escInfo");
+  if (!e){ box.hidden = true; delete document.body.dataset.nivel; return; }
+  box.hidden = false;
+  box.innerHTML = "💲 <b>Precios por monto de compra:</b> si tu pedido suma <b>$" + usd(e.m2) + "</b> o más al precio <b>" + esc(nombreNivel(2)) + "</b>, todo pasa a ese precio" +
+    (Number(e.m3) > 0 ? "; desde <b>$" + usd(e.m3) + "</b> al precio <b>" + esc(nombreNivel(3)) + "</b>, a ese." : ".") +
+    (e.div ? " Los precios " + esc(nombreNivel(2)) + (Number(e.m3) > 0 ? " y " + esc(nombreNivel(3)) : "") + " son en divisas y se pagan <b>solo en divisas</b>" +
+             (e.pago ? " (" + esc(e.pago) + ")" : "") + "." : "");
+}
+// En el carrito: en qué precio va y cuánto le falta para el siguiente
+function escalaCarritoHTML(k){
+  const e = ESC(); if (!e) return "";
+  const sig = k === 1 ? 2 : (k === 2 && Number(e.m3) > 0 ? 3 : 0);
+  let t = k > 1 ? "🎉 Tu pedido va con el precio <b>" + esc(nombreNivel(k)) + "</b>" + (enDivisas(k) ? ", en divisas" : "") + "." : "";
+  let barra = "";
+  if (sig){
+    const meta = Number(e["m" + sig]), lleva = totalNivel(sig), falta = r2(Math.max(0, meta - lleva));
+    t += (t ? " " : "") + "Agrega <b>$" + usd(falta) + "</b> más (al precio " + esc(nombreNivel(sig)) + ") y todo tu pedido pasa al precio <b>" + esc(nombreNivel(sig)) + "</b>" +
+         (e.div ? ", pagando en divisas" : "") + ".";
+    barra = '<div class="barra"><i style="width:' + Math.min(100, Math.round(lleva / meta * 100)) + '%"></i></div>';
+  }
+  return '<div class="esc-carro">' + t + barra + '</div>';
+}
 
 function abrirCarrito(){
   pintarCarrito();
@@ -1257,13 +1322,14 @@ function pintarCarrito(){
     pie.innerHTML = '<button class="btn-sec" onclick="cerrarTodo()">Ver productos</button>';
     return;
   }
+  const k = nivelCarrito(), div = enDivisas(k);
   cont.innerHTML = items.map(([cod, q]) => {
-    const p = prod(cod), c = esc(cod);
+    const p = prod(cod), c = esc(cod), pu = precioDe(p, k);
     return `<div class="linea">
       <div class="mini">${imagen(p)}</div>
       <div class="info">
         <p>${esc(p.nv)}</p>
-        <small>$${usd(p.p)} c/u · Bs ${bs(p.p)}</small>
+        <small>$${usd(pu)} c/u${div ? " · " + esc(nombreNivel(k)) + ", en divisas" : (k > 1 ? " · " + esc(nombreNivel(k)) : "") + " · Bs " + bs(pu)}</small>
         <div class="cant">
           <button data-acc="menos" data-c="${c}" aria-label="Quitar uno">−</button>
           <input type="number" inputmode="numeric" value="${q}" min="1" max="${p.m}" data-c="${c}" aria-label="Cantidad">
@@ -1271,14 +1337,15 @@ function pintarCarrito(){
         </div>
         <button class="quitar" data-acc="quitar" data-c="${c}">Quitar del pedido</button>
       </div>
-      <div style="text-align:right;font-weight:700;font-size:13.5px">$${usd(subtotal(p, q))}</div>
+      <div style="text-align:right;font-weight:700;font-size:13.5px">$${usd(subtotal(p, q, k))}</div>
     </div>`;
   }).join("");
 
   const t = totalUSD();
   pie.innerHTML = `
-    <div class="totales grande"><span>Total</span><span>$${usd(t)}</span></div>
-    <div class="totales"><span>En bolívares (tasa ${usd(CAT.tasa)})</span><span>Bs ${bs(t)}</span></div>
+    ${escalaCarritoHTML(k)}<div class="totales grande"><span>${div ? "Total en divisas" : "Total"}</span><span>$${usd(t)}</span></div>
+    ${div ? '<div class="totales"><span>💵 Pago solo en divisas' + (ESC().pago ? ": " + esc(ESC().pago) : "") + '</span></div>'
+          : `<div class="totales"><span>En bolívares (tasa ${usd(CAT.tasa)})</span><span>Bs ${bs(t)}</span></div>`}
     <p class="nota">El costo del delivery o del envío lo ves en el siguiente paso, según cómo quieras recibir tu pedido.</p>
     <button class="btn-wa" onclick="pedirDatos()">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15L2 22l5.2-1.4A10 10 0 1012 2zm0 18a8 8 0 01-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1112 20zm4.4-5.8c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.5 6.5 0 01-3.2-2.8c-.1-.2 0-.4.1-.5l.4-.5c.1-.2.1-.3 0-.5l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.3a2.9 2.9 0 00-.9 2.1c0 1.3.9 2.5 1 2.6a10 10 0 003.9 3.4c1.8.7 1.8.5 2.2.5.3 0 1.2-.5 1.4-1 .2-.5.2-.9.1-1z"/></svg>
@@ -1397,11 +1464,12 @@ function pintarCostoDelivery(){
   if (radioVal("entrega") !== "delivery"){ box.hidden = true; return; }
   const cds = ciudadesDelivery(), zona = cds.length === 1 ? cds[0] : $("f_ciuD").value;
   if (!zona){ box.hidden = true; return; }
-  const p = precioZona(zona), tot = r2(totalUSD() + p);
+  const p = precioZona(zona), tot = r2(totalUSD() + p), div = enDivisas(nivelCarrito());
   box.hidden = false;
   box.innerHTML = p > 0
     ? "🛵 <b>Delivery a " + esc(zona) + ":</b> $" + usd(p) + " · Bs " + bs(p) +
-      "<br><b>Total con delivery: $" + usd(tot) + " · Bs " + bs(tot) + "</b>"
+      (div ? "<br>El delivery se paga aparte, a tasa BCV. Los productos: <b>$" + usd(totalUSD()) + " en divisas</b>."
+           : "<br><b>Total con delivery: $" + usd(tot) + " · Bs " + bs(tot) + "</b>")
     : "🛵 El costo del delivery a <b>" + esc(zona) + "</b> se acuerda contigo por WhatsApp.";
 }
 function listaY(a){ return a.length < 2 ? (a[0] || "") : a.slice(0, -1).join(", ") + " o " + a[a.length - 1]; }
@@ -1523,7 +1591,9 @@ function numeroWhatsApp(){
 }
 
 // Mismo formato que el que armaba el servidor (textoWhatsAppPedido_).
-function textoWhatsApp(ref, d, lineas, total, tasa, totalBs){
+function textoWhatsApp(ref, d, lineas, total, tasa, totalBs, k){
+  k = k || 1;
+  const div = enDivisas(k);
   const MAX_LINEAS = 15, MAX_LETRAS = 40;
   const mostrar = lineas.slice(0, MAX_LINEAS);
   // Array.from corta por letra completa: un emoji en el nombre nunca queda partido (eso sale como " ")
@@ -1533,10 +1603,17 @@ function textoWhatsApp(ref, d, lineas, total, tasa, totalBs){
   mostrar.forEach(l => { t += l.q + " x " + corto(l.n) + " — $" + usd(l.sub) + "\n"; });
   if (lineas.length > mostrar.length)
     t += "…y " + (lineas.length - mostrar.length) + " productos más (detalle completo en el pedido #" + ref + ")\n";
+  if (k > 1) t += "\n🏷️ *Precio " + nombreNivel(k) + "*\n";
+  if (div){
+    t += "\n💵 *Total en divisas:* $" + usd(total) + "\n";
+    t += "💳 *Pago solo en divisas*" + (ESC().pago ? ": " + ESC().pago : "") + "\n";
+    if (d.dlv > 0) t += "🛵 *Delivery" + ((d.env || {}).ciudad ? " (" + d.env.ciudad + ")" : "") + ":* $" + usd(d.dlv) + " BCV · Bs " + usd(r2(d.dlv * tasa)) + " (aparte)\n";
+  } else {
   t += "\n💵 *Total USD:* $" + usd(total) + "\n";
   t += "💱 *Tasa BCV:* " + usd(tasa) + "\n";
   t += "💰 *Total Bs:* " + usd(totalBs) + "\n";
-  if (d.dlv > 0){
+  }
+  if (d.dlv > 0 && !div){
     const tc = r2(total + d.dlv);
     t += "🛵 *Delivery" + ((d.env || {}).ciudad ? " (" + d.env.ciudad + ")" : "") + ":* $" + usd(d.dlv) + " · Bs " + usd(r2(d.dlv * tasa)) + "\n";
     t += "✅ *Total con delivery:* $" + usd(tc) + " · Bs " + usd(r2(tc * tasa)) + "\n";
@@ -1593,10 +1670,11 @@ function enviarPedido(){
   btn.innerHTML = '<span class="sp oscuro"></span> Abriendo WhatsApp…';
 
   const ref     = nuevaRef();
-  const lineas  = items.map(([c, q]) => { const p = prod(c); return { c: c, n: p.nv, q: q, pu: p.p, sub: subtotal(p, q) }; });
+  const nivel   = nivelCarrito();
+  const lineas  = items.map(([c, q]) => { const p = prod(c); return { c: c, n: p.nv, q: q, pu: precioDe(p, nivel), sub: subtotal(p, q, nivel) }; });
   const total   = r2(lineas.reduce((s, l) => s + l.sub, 0));
   const tasa    = Number(CAT.tasa) || 0;
-  const totalBs = r2(total * tasa);
+  const totalBs = enDivisas(nivel) ? 0 : r2(total * tasa);
   d.dlv = (d.env && d.env.tipo === "delivery") ? precioZona(d.env.ciudad) : 0;   // $ BCV que vio el comprador
 
   // 1) El pedido se guarda en este teléfono y se registra en ControlMaster por detrás.
@@ -1610,19 +1688,21 @@ function enviarPedido(){
 
   // 2) WhatsApp se abre en este mismo toque: si se espera al servidor, el navegador lo bloquea.
   const wa  = numeroWhatsApp();
-  const url = wa ? "https://wa.me/" + wa + "?text=" + encodeURIComponent(textoWhatsApp(ref, d, lineas, total, tasa, totalBs)) : "";
+  const url = wa ? "https://wa.me/" + wa + "?text=" + encodeURIComponent(textoWhatsApp(ref, d, lineas, total, tasa, totalBs, nivel)) : "";
   const abierto = url ? abrirWhatsApp(url) : false;
 
   try { localStorage.setItem("cm_cliente", JSON.stringify(d)); } catch(e) {}
   carrito = {};
   refrescarPedido();
   repintar();
-  mostrarFinal(ref, d, total, tasa, totalBs, url, abierto);
+  mostrarFinal(ref, d, total, tasa, totalBs, url, abierto, nivel);
   btn.disabled = false;
   btn.innerHTML = original;
 }
 
-function mostrarFinal(ref, d, total, tasa, totalBs, url, abierto){
+function mostrarFinal(ref, d, total, tasa, totalBs, url, abierto, k){
+  k = k || 1;
+  const div = enDivisas(k);
   $("mDatos").classList.remove("on");
   const m = $("mFinal");
   m.dataset.ref = ref;
@@ -1638,9 +1718,12 @@ function mostrarFinal(ref, d, total, tasa, totalBs, url, abierto){
     <div class="r-l"><span>Cliente</span><span>${esc(d.nom)} ${esc(d.ape)}</span></div>
     <div class="r-l"><span>Cédula</span><span>${esc(d.tipo)}-${esc(d.ci)}</span></div>
     <div class="r-l"><span>Entrega</span><span>${esc(d.dir)}</span></div>
-    <div class="r-l tot"><span>Total</span><span>$${usd(total)}</span></div>
-    <div class="r-l"><span>Tasa BCV ${usd(tasa)}</span><span>Bs ${usd(totalBs)}</span></div>` +
-    (d.dlv > 0 ? `<div class="r-l"><span>Delivery</span><span>$${usd(d.dlv)} · Bs ${usd(r2(d.dlv * tasa))}</span></div>
+    ${k > 1 ? `<div class="r-l"><span>Precio</span><span>${esc(nombreNivel(k))}</span></div>` : ""}
+    <div class="r-l tot"><span>${div ? "Total en divisas" : "Total"}</span><span>$${usd(total)}</span></div>` +
+    (div ? `<div class="r-l"><span>Pago</span><span>Solo en divisas${ESC().pago ? ": " + esc(ESC().pago) : ""}</span></div>` +
+           (d.dlv > 0 ? `<div class="r-l"><span>Delivery (aparte, a BCV)</span><span>$${usd(d.dlv)} · Bs ${usd(r2(d.dlv * tasa))}</span></div>` : "")
+         : `<div class="r-l"><span>Tasa BCV ${usd(tasa)}</span><span>Bs ${usd(totalBs)}</span></div>`) +
+    (d.dlv > 0 && !div ? `<div class="r-l"><span>Delivery</span><span>$${usd(d.dlv)} · Bs ${usd(r2(d.dlv * tasa))}</span></div>
     <div class="r-l tot"><span>Total con delivery</span><span>$${usd(r2(total + d.dlv))} · Bs ${usd(r2((total + d.dlv) * tasa))}</span></div>` : "");
   const wa = $("btnWa");
   if (url){ wa.style.display = "flex"; wa.href = url; $("btnWaTxt").textContent = abierto ? "Abrir WhatsApp de nuevo" : "Abrir WhatsApp"; }
