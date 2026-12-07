@@ -271,8 +271,6 @@ main{max-width:1180px;margin:0 auto;padding:16px 16px 40px}
 .esc-l b{color:var(--texto);font-weight:800;white-space:nowrap}
 .esc-l.det{font-size:13.5px;font-weight:700;color:var(--texto-2);letter-spacing:.2px}
 body[data-nivel="2"] .esc-l[data-k="2"],body[data-nivel="3"] .esc-l[data-k="3"]{background:var(--pri-suave);color:var(--pri-sobre-suave)}
-.esc-info{margin:0 0 18px;padding:12px 14px;border-radius:var(--radio);background:var(--carta);border:1px solid var(--linea);font-size:14px;line-height:1.5}
-.esc-info b{font-weight:800}
 .esc-carro{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--pri-suave);color:var(--pri-sobre-suave);font-size:14px;line-height:1.45}
 .esc-carro b{font-weight:800}
 .esc-carro .barra{height:7px;border-radius:999px;background:rgba(0,0,0,.08);margin-top:7px;overflow:hidden}
@@ -499,7 +497,8 @@ html.con-ficha .card{cursor:pointer}
     <span class="frase" id="frase" hidden></span>
     <span class="anuncio-der">
       <span class="redes" id="redesAnuncio" hidden></span>
-      <span class="tasa-txt">Tasa BCV: <b id="tasaTxt">—</b> Bs/$</span>
+      <span class="tasa-txt" id="tasaBox">Tasa BCV: <b id="tasaTxt">—</b> Bs/$</span>
+      <span class="tasa-txt" id="pagosBox" hidden>💵 Pagos: <b id="pagosTxt"></b></span>
     </span>
   </div>
 </div>
@@ -555,7 +554,6 @@ html.con-ficha .card{cursor:pointer}
     <div class="promos-puntos" id="promosPuntos"></div>
   </section>
   <p class="conteo" id="conteo"></p>
-  <div class="esc-info" id="escInfo" hidden></div>
   <div class="rejilla" id="rejilla"></div>
   <div class="cargando" id="masAbajo" style="display:none">Cargando más productos…</div>
   <div class="aviso-pag" id="estado" style="display:none"></div>
@@ -730,7 +728,9 @@ function nivelCarrito(){
   if (Number(e.m3) > 0 && totalNivel(3) >= Number(e.m3)) return 3;
   return totalNivel(2) >= Number(e.m2) ? 2 : 1;
 }
-function enDivisas(k){ const e = ESC(); return !!(e && e.div && k > 1); }
+function MODO_DIV(){ return !!(CAT && CAT.divisas); }   // toda la tienda en divisas: los precios ya vienen en divisas y no hay Bs
+function pagoTexto(){ return String((CAT && CAT.divisas && CAT.divisas.pago) || (ESC() && ESC().pago) || ""); }
+function enDivisas(k){ const e = ESC(); return MODO_DIV() || !!(e && e.div && k > 1); }
 function nombreNivel(k){ const e = ESC() || {}; return String(e["n" + k] || ("Precio " + k)); }
 function precioDe(p, k){ return k > 1 ? precioNivel(p, k) : p.p; }
 function subtotal(p, q, k){ return r2(precioDe(p, k || 1) * q); }
@@ -931,9 +931,11 @@ function aplicarCatalogo(d){
 
   pintarNombre();
   $("tasaTxt").textContent = usd(d.tasa || 0);
+  // Toda la tienda en divisas (migración 88 de la app): arriba, cómo se paga en vez de la tasa
+  $("tasaBox").hidden = MODO_DIV(); $("pagosBox").hidden = !MODO_DIV(); $("pagosTxt").textContent = pagoTexto();
   pintarTienda(d);
   pintarPromos();
-  pintarEscalaInfo();
+  if (ESC()) document.body.dataset.nivel = String(nivelCarrito()); else delete document.body.dataset.nivel;
 
   const visibles = T.agotados === "ocultar" ? CAT.productos.filter(p => p.e !== 0) : CAT.productos;
   const cats = (d.categorias || []).filter(c => c && visibles.some(p => p.g === c));
@@ -1033,7 +1035,7 @@ function pintarLote(){
       <div class="card-b">
         <p class="nom">${esc(p.nv)}</p>
         ${ESC() ? '<span class="esc-l det">' + esc(nombreNivel(1)) + '</span>' : ""}<span class="precio">$${usd(p.p)}</span>
-        <span class="bs">Bs ${bs(p.p)}</span>${escalaHTML(p)}
+        ${MODO_DIV() ? "" : `<span class="bs">Bs ${bs(p.p)}</span>`}${escalaHTML(p)}
         <div class="accion">${accionHTML(p)}</div>
       </div>`;
     cont.appendChild(d);
@@ -1269,40 +1271,24 @@ function refrescarPedido(){
   $("bpCant").textContent = num(unidades);
   $("bpTot").textContent = "$" + usd(total);
   document.body.classList.toggle("con-barra", unidades > 0);
-  if (ESC()){
-    const k = nivelCarrito(), antes = Number(document.body.dataset.nivel) || 1;
-    document.body.dataset.nivel = String(k);
-    if (k > antes) toast("🎉 Tu pedido pasó al precio " + nombreNivel(k) + (enDivisas(k) ? ", en divisas" : ""));
-  }
+  if (ESC()) document.body.dataset.nivel = String(nivelCarrito());
 }
 function totalUSD(){ const k = nivelCarrito(); return r2(Object.entries(carrito).reduce((s, [c, q]) => { const p = prod(c); return s + (p ? subtotal(p, q, k) : 0); }, 0)); }
 // Las filas de los otros precios en la tarjeta y en la ficha
 function escalaHTML(p){
   const e = ESC(); if (!e) return "";
   const filas = [2, 3].filter(k => k === 2 || Number(e.m3) > 0).map(k =>
-    '<div class="esc-l" data-k="' + k + '"><span>' + esc(nombreNivel(k)) + '</span><b>$' + usd(precioNivel(p, k)) + '</b></div>');
+    '<div class="esc-l" data-k="' + k + '"><span>' + esc(nombreNivel(k)) + ' (+$' + num(Number(e["m" + k])) + ')</span><b>$' + usd(precioNivel(p, k)) + '</b></div>');
   return '<div class="esc">' + filas.join("") + '</div>';
-}
-// El aviso de arriba (cómo funcionan los precios) y la marca del nivel del carrito
-function pintarEscalaInfo(){
-  const e = ESC(), box = $("escInfo");
-  if (!e){ box.hidden = true; delete document.body.dataset.nivel; return; }
-  box.hidden = false;
-  box.innerHTML = "💲 <b>Precios por monto de compra:</b> si tu pedido suma <b>$" + usd(e.m2) + "</b> o más al precio <b>" + esc(nombreNivel(2)) + "</b>, todo pasa a ese precio" +
-    (Number(e.m3) > 0 ? "; desde <b>$" + usd(e.m3) + "</b> al precio <b>" + esc(nombreNivel(3)) + "</b>, a ese." : ".") +
-    (e.div ? " Los precios " + esc(nombreNivel(2)) + (Number(e.m3) > 0 ? " y " + esc(nombreNivel(3)) : "") + " son en divisas y se pagan <b>solo en divisas</b>" +
-             (e.pago ? " (" + esc(e.pago) + ")" : "") + "." : "");
 }
 // En el carrito: en qué precio va y cuánto le falta para el siguiente
 function escalaCarritoHTML(k){
   const e = ESC(); if (!e) return "";
   const sig = k === 1 ? 2 : (k === 2 && Number(e.m3) > 0 ? 3 : 0);
-  let t = k > 1 ? "🎉 Tu pedido va con el precio <b>" + esc(nombreNivel(k)) + "</b>" + (enDivisas(k) ? ", en divisas" : "") + "." : "";
-  let barra = "";
+  let t = k > 1 ? "✅ Precio <b>" + esc(nombreNivel(k)) + "</b>" : "", barra = "";
   if (sig){
     const meta = Number(e["m" + sig]), lleva = totalNivel(sig), falta = r2(Math.max(0, meta - lleva));
-    t += (t ? " " : "") + "Agrega <b>$" + usd(falta) + "</b> más (al precio " + esc(nombreNivel(sig)) + ") y todo tu pedido pasa al precio <b>" + esc(nombreNivel(sig)) + "</b>" +
-         (e.div ? ", pagando en divisas" : "") + ".";
+    t += (t ? "<br>" : "") + "Te faltan <b>$" + usd(falta) + "</b> para el precio <b>" + esc(nombreNivel(sig)) + "</b>";
     barra = '<div class="barra"><i style="width:' + Math.min(100, Math.round(lleva / meta * 100)) + '%"></i></div>';
   }
   return '<div class="esc-carro">' + t + barra + '</div>';
@@ -1329,7 +1315,7 @@ function pintarCarrito(){
       <div class="mini">${imagen(p)}</div>
       <div class="info">
         <p>${esc(p.nv)}</p>
-        <small>$${usd(pu)} c/u${div ? " · " + esc(nombreNivel(k)) + ", en divisas" : (k > 1 ? " · " + esc(nombreNivel(k)) : "") + " · Bs " + bs(pu)}</small>
+        <small>$${usd(pu)} c/u${div ? "" : " · Bs " + bs(pu)}</small>
         <div class="cant">
           <button data-acc="menos" data-c="${c}" aria-label="Quitar uno">−</button>
           <input type="number" inputmode="numeric" value="${q}" min="1" max="${p.m}" data-c="${c}" aria-label="Cantidad">
@@ -1343,8 +1329,8 @@ function pintarCarrito(){
 
   const t = totalUSD();
   pie.innerHTML = `
-    ${escalaCarritoHTML(k)}<div class="totales grande"><span>${div ? "Total en divisas" : "Total"}</span><span>$${usd(t)}</span></div>
-    ${div ? '<div class="totales"><span>💵 Pago solo en divisas' + (ESC().pago ? ": " + esc(ESC().pago) : "") + '</span></div>'
+    ${escalaCarritoHTML(k)}<div class="totales grande"><span>Total</span><span>$${usd(t)}</span></div>
+    ${div ? '<div class="totales"><span>💵 Pago en divisas' + (pagoTexto() ? ": " + esc(pagoTexto()) : "") + '</span></div>'
           : `<div class="totales"><span>En bolívares (tasa ${usd(CAT.tasa)})</span><span>Bs ${bs(t)}</span></div>`}
     <p class="nota">El costo del delivery o del envío lo ves en el siguiente paso, según cómo quieras recibir tu pedido.</p>
     <button class="btn-wa" onclick="pedirDatos()">
@@ -1455,7 +1441,7 @@ function precioZona(nombre){
   return z ? r2(z.p) : 0;
 }
 function hayPreciosDelivery(){ return (entregaCfg().zonas || []).some(z => Number(z.p) > 0); }
-function textoCostoZona(p){ return p > 0 ? "$" + usd(p) + " · Bs " + bs(p) : "se acuerda por WhatsApp"; }
+function textoCostoZona(p){ return p > 0 ? "$" + usd(p) + (MODO_DIV() ? " BCV" : " · Bs " + bs(p)) : "se acuerda por WhatsApp"; }
 function notaNacional(){ return entregaCfg().nacionalCobro === "cotizar" ? "Te cotizamos el envío según el peso." : "El envío lo pagas al retirar en la agencia."; }
 // Muestra el costo del delivery y el total con delivery mientras el comprador llena sus datos
 function pintarCostoDelivery(){
@@ -1467,8 +1453,8 @@ function pintarCostoDelivery(){
   const p = precioZona(zona), tot = r2(totalUSD() + p), div = enDivisas(nivelCarrito());
   box.hidden = false;
   box.innerHTML = p > 0
-    ? "🛵 <b>Delivery a " + esc(zona) + ":</b> $" + usd(p) + " · Bs " + bs(p) +
-      (div ? "<br>El delivery se paga aparte, a tasa BCV. Los productos: <b>$" + usd(totalUSD()) + " en divisas</b>."
+    ? "🛵 <b>Delivery a " + esc(zona) + ":</b> " + textoCostoZona(p) +
+      (div ? "<br>El delivery se paga aparte, a tasa BCV. Los productos: <b>$" + usd(totalUSD()) + "</b> en divisas."
            : "<br><b>Total con delivery: $" + usd(tot) + " · Bs " + bs(tot) + "</b>")
     : "🛵 El costo del delivery a <b>" + esc(zona) + "</b> se acuerda contigo por WhatsApp.";
 }
@@ -1606,8 +1592,8 @@ function textoWhatsApp(ref, d, lineas, total, tasa, totalBs, k){
   if (k > 1) t += "\n🏷️ *Precio " + nombreNivel(k) + "*\n";
   if (div){
     t += "\n💵 *Total en divisas:* $" + usd(total) + "\n";
-    t += "💳 *Pago solo en divisas*" + (ESC().pago ? ": " + ESC().pago : "") + "\n";
-    if (d.dlv > 0) t += "🛵 *Delivery" + ((d.env || {}).ciudad ? " (" + d.env.ciudad + ")" : "") + ":* $" + usd(d.dlv) + " BCV · Bs " + usd(r2(d.dlv * tasa)) + " (aparte)\n";
+    t += "💳 *Pago en divisas*" + (pagoTexto() ? ": " + pagoTexto() : "") + "\n";
+    if (d.dlv > 0) t += "🛵 *Delivery" + ((d.env || {}).ciudad ? " (" + d.env.ciudad + ")" : "") + ":* $" + usd(d.dlv) + " BCV" + (tasa > 0 ? " · Bs " + usd(r2(d.dlv * tasa)) : "") + " (aparte)\n";
   } else {
   t += "\n💵 *Total USD:* $" + usd(total) + "\n";
   t += "💱 *Tasa BCV:* " + usd(tasa) + "\n";
@@ -1720,8 +1706,8 @@ function mostrarFinal(ref, d, total, tasa, totalBs, url, abierto, k){
     <div class="r-l"><span>Entrega</span><span>${esc(d.dir)}</span></div>
     ${k > 1 ? `<div class="r-l"><span>Precio</span><span>${esc(nombreNivel(k))}</span></div>` : ""}
     <div class="r-l tot"><span>${div ? "Total en divisas" : "Total"}</span><span>$${usd(total)}</span></div>` +
-    (div ? `<div class="r-l"><span>Pago</span><span>Solo en divisas${ESC().pago ? ": " + esc(ESC().pago) : ""}</span></div>` +
-           (d.dlv > 0 ? `<div class="r-l"><span>Delivery (aparte, a BCV)</span><span>$${usd(d.dlv)} · Bs ${usd(r2(d.dlv * tasa))}</span></div>` : "")
+    (div ? `<div class="r-l"><span>Pago</span><span>En divisas${pagoTexto() ? ": " + esc(pagoTexto()) : ""}</span></div>` +
+           (d.dlv > 0 ? `<div class="r-l"><span>Delivery (aparte, a BCV)</span><span>$${usd(d.dlv)}${tasa > 0 ? " · Bs " + usd(r2(d.dlv * tasa)) : ""}</span></div>` : "")
          : `<div class="r-l"><span>Tasa BCV ${usd(tasa)}</span><span>Bs ${usd(totalBs)}</span></div>`) +
     (d.dlv > 0 && !div ? `<div class="r-l"><span>Delivery</span><span>$${usd(d.dlv)} · Bs ${usd(r2(d.dlv * tasa))}</span></div>
     <div class="r-l tot"><span>Total con delivery</span><span>$${usd(r2(total + d.dlv))} · Bs ${usd(r2((total + d.dlv) * tasa))}</span></div>` : "");
