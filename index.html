@@ -58,12 +58,20 @@ window.TIENDA = {
     var lv = cc && cc.tienda && cc.tienda.logoV;
     if (T.logo && lv) T.logo = T.logoBase + "?v=" + lv;
   } catch (e) {}
+  // Logo ancho (migración 100 de la app): la tienda usa su propio logo (logo-ancho.webp), aparte del logo del negocio
+  // que sale en las facturas. Si no está, vuelve al del negocio. El ícono de la pestaña sigue siendo el del negocio.
+  var tl = T.tema;
+  if (T.cliente && tl && typeof tl === "object" && tl.logo === "ancho") {
+    T.logoRespaldo = T.logo;
+    T.logo = T.fotos + "/" + T.cliente + "/logo-ancho.webp" + (Number(tl.logoV) > 0 ? "?v=" + Number(tl.logoV) : "");
+    T.logoFijo = true;
+  }
   T.catalogoRapido = T.cliente ? T.fotos + "/" + T.cliente + "/catalogo.json" : "";
   T.clave          = T.cliente || T.sistema;
   if (T.logo) {
     var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.href = T.logo; document.head.appendChild(l);
-    var ic = document.createElement("link"); ic.rel = "icon"; ic.href = T.logo; document.head.appendChild(ic);
-    var ap = document.createElement("link"); ap.rel = "apple-touch-icon"; ap.href = T.logo; document.head.appendChild(ap);
+    var ic = document.createElement("link"); ic.rel = "icon"; ic.href = T.logoRespaldo || T.logo; document.head.appendChild(ic);
+    var ap = document.createElement("link"); ap.rel = "apple-touch-icon"; ap.href = T.logoRespaldo || T.logo; document.head.appendChild(ap);
   }
   if (T.negocio) document.title = T.negocio + " · Catálogo";
 
@@ -116,6 +124,14 @@ window.TIENDA = {
   R.setProperty("--tope-bg", colorTope ? pri : "#FFFFFF");
   R.setProperty("--tope-texto", colorTope ? sobre(pri) : pri);
   R.setProperty("--carrito-bg", colorTope ? acento : pri);
+  // «🎨 Colores del negocio» (tema como objeto, migración 100 de la app): segundo color del acento = degradado de arriba abajo
+  // en «Agregar», buscar y el carrito; logo «ancho» = logo grande centrado arriba y el buscador en su fila. Sin esas claves, igual que siempre.
+  var propio = typeof pedido === "object" && !!pedido;
+  var acento2 = propio && /^#[0-9A-Fa-f]{6}$/.test(String(t.acento2 || "")) ? t.acento2 : "";
+  var degr = acento2 ? "linear-gradient(180deg," + acento2 + "," + acento + ")" : acento;
+  R.setProperty("--acento-fondo", degr);
+  R.setProperty("--carrito-fondo", colorTope ? degr : pri);
+  if (propio && t.logo === "ancho") document.documentElement.classList.add("logo-ancho");
   R.setProperty("--carrito-texto", colorTope ? sobre(acento) : sobre(pri));
   R.setProperty("--pill-bg", colorTope ? sobre(acento) : acento);
   R.setProperty("--pill-texto", colorTope ? acento : sobre(acento));
@@ -189,7 +205,7 @@ input,select{font-family:inherit;font-size:16px}
 .buscador input::placeholder{color:#6B7280;font-weight:400}
 .buscador input::-webkit-search-cancel-button{display:none}
 .buscador .lupa{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#171A21;opacity:.45;pointer-events:none}
-.busca-btn{flex:0 0 52px;height:46px;border-radius:0 var(--radio-btn) var(--radio-btn) 0;background:var(--acento);color:var(--acento-texto);
+.busca-btn{flex:0 0 52px;height:46px;border-radius:0 var(--radio-btn) var(--radio-btn) 0;background:var(--acento-fondo,var(--acento));color:var(--acento-texto);
   display:grid;place-items:center}
 @media(max-width:899px){
   .buscador input{height:42px;padding-left:36px;font-size:15px}
@@ -197,7 +213,7 @@ input,select{font-family:inherit;font-size:16px}
   .busca-btn{flex-basis:42px;height:42px}
 }
 
-.btn-carrito{display:flex;align-items:center;gap:18px;background:var(--carrito-bg);color:var(--carrito-texto);
+.btn-carrito{display:flex;align-items:center;gap:18px;background:var(--carrito-fondo,var(--carrito-bg));color:var(--carrito-texto);
   padding:8px 18px 8px 14px;border-radius:var(--radio-btn);flex:0 0 auto;min-height:46px}
 .carro-ico{position:relative;display:grid;place-items:center}
 .carro-ico .pill{position:absolute;top:-9px;right:-10px;min-width:19px;height:19px;font-size:11px;padding:0 5px;box-shadow:0 0 0 2px var(--carrito-bg)}
@@ -277,7 +293,7 @@ body[data-nivel="2"] .esc-l[data-k="2"],body[data-nivel="3"] .esc-l[data-k="3"]{
 .esc-carro .barra i{display:block;height:100%;background:var(--pri);border-radius:999px}
 .card.sin .bs{font-weight:500}
 .accion{margin-top:10px;height:42px}
-.add{width:100%;height:100%;background:var(--acento);color:var(--acento-texto);font-weight:800;border-radius:var(--radio-btn);
+.add{width:100%;height:100%;background:var(--acento-fondo,var(--acento));color:var(--acento-texto);font-weight:800;border-radius:var(--radio-btn);
   display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px}
 .add:disabled{background:var(--foto);color:var(--texto-2);cursor:not-allowed;font-weight:700}
 .paso-cant{height:100%;display:flex;align-items:center;justify-content:space-between;border:2px solid var(--acento);border-radius:var(--radio-btn);overflow:hidden}
@@ -300,6 +316,22 @@ body[data-nivel="2"] .esc-l[data-k="2"],body[data-nivel="3"] .esc-l[data-k="3"]{
 .pie-marca{display:flex;gap:14px;align-items:center;min-width:0}
 .pie-logo{height:48px;width:auto;max-width:150px;object-fit:contain;background:#FFFFFF;border-radius:10px;padding:5px;flex:0 0 auto}
 .pie-logo[hidden]{display:none}
+/* Logo ancho (migración 100 de la app): grande y centrado arriba; en el teléfono el buscador va en su propia fila */
+html.logo-ancho .logo{max-width:none;border-radius:0}
+html.logo-ancho .pie-logo{background:var(--tope-bg);padding:6px 10px;max-width:220px}
+@media(max-width:899px){
+  html.logo-ancho{--alto-tope:130px;--logo-alto:56px}
+  html.logo-ancho .tope-in{flex-wrap:wrap;align-content:center;row-gap:12px}
+  html.logo-ancho .marca{flex:1 1 auto;max-width:none;justify-content:center;padding-left:44px}
+  html.logo-ancho .logo{max-width:70vw}
+  html.logo-ancho .buscador{order:3;flex:1 1 100%;max-width:none}
+}
+@media(min-width:900px){
+  html.logo-ancho{--alto-tope:84px;--logo-alto:58px}
+  html.logo-ancho .marca{max-width:36%}
+  html.logo-ancho .logo{max-width:300px}
+  html.logo-ancho .marca.con-logo .negocio{display:none}
+}
 .pie-marca b{display:block;color:#FFFFFF;font-size:16px;font-weight:800}
 .pie-marca span{display:block;font-size:12.5px;line-height:1.4;margin-top:2px}
 .redes{display:flex;gap:10px;flex-wrap:wrap}
@@ -533,7 +565,10 @@ html.con-ficha .card{cursor:pointer}
   if (q && window.matchMedia && matchMedia("(max-width:899px)").matches) q.placeholder = "Buscar…";
   var T = window.TIENDA, img = document.getElementById("logo"), n = document.getElementById("negocio");
   if (T.logo) {
-    img.onerror = function () { img.remove(); window._sinLogo = true; if (window.pintarNombre) window.pintarNombre(); };
+    img.onerror = function () {
+      if (T.logoRespaldo) { var b = T.logoRespaldo; T.logoRespaldo = ""; T.logoFijo = false; T.logo = b; img.src = b; return; }   // sin logo ancho: el del negocio
+      img.remove(); window._sinLogo = true; if (window.pintarNombre) window.pintarNombre();
+    };
     img.onload = function () { img.parentNode.classList.add("con-logo"); };
     img.alt = T.negocio || "Logo";
     img.src = T.logo;
@@ -793,7 +828,7 @@ function pintarTienda(d){
   const nom = tc.nombre || T.negocio || d.negocio || "";
   $("pieCredito").href = "https://wa.me/584121463316?text=" + encodeURIComponent("Hola, vi la tienda online de " + (nom || "un negocio") + " y quiero una para mi negocio.");
   const lv = Number(tc.logoV) || 0, logo = $("logo");
-  if (logo && T.logoBase && lv){
+  if (logo && T.logoBase && lv && !T.logoFijo){
     const nueva = T.logoBase + "?v=" + lv;
     if (logo.getAttribute("src") !== nueva){ logo.src = nueva; T.logo = nueva; }
   }
