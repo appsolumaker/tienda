@@ -285,6 +285,7 @@ main{max-width:1180px;margin:0 auto;padding:16px 16px 40px}
 .esc{margin-top:7px;border-top:1px dashed var(--linea);padding-top:6px;display:flex;flex-direction:column;gap:2px}
 .esc-l{display:flex;justify-content:space-between;gap:6px;font-size:13.5px;color:var(--texto-2);line-height:1.35;border-radius:6px;padding:1px 4px;margin:0 -4px}
 .esc-l b{color:var(--texto);font-weight:800;white-space:nowrap}
+.esc-t{font-size:13.5px;font-weight:700;color:var(--texto-2);letter-spacing:.2px}
 .esc-l.det{font-size:13.5px;font-weight:700;color:var(--texto-2);letter-spacing:.2px}
 body[data-nivel="2"] .esc-l[data-k="2"],body[data-nivel="3"] .esc-l[data-k="3"]{background:var(--pri-suave);color:var(--pri-sobre-suave)}
 .esc-carro{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--pri-suave);color:var(--pri-sobre-suave);font-size:14px;line-height:1.45}
@@ -767,6 +768,9 @@ function MODO_DIV(){ return !!(CAT && CAT.divisas); }   // toda la tienda en div
 function pagoTexto(){ return String((CAT && CAT.divisas && CAT.divisas.pago) || (ESC() && ESC().pago) || ""); }
 function enDivisas(k){ const e = ESC(); return MODO_DIV() || !!(e && e.div && k > 1); }
 function nombreNivel(k){ const e = ESC() || {}; return String(e["n" + k] || ("Precio " + k)); }
+// En qué se paga cada precio (con TasaBin): el DETAL en BCV y MAYOR / GRAN MAYOR en divisas. Sin TasaBin no se dice nada.
+function monedaNivel(k){ const e = ESC(); if (!e) return ""; if (MODO_DIV()) return "en divisas"; return e.div ? (k > 1 ? "en divisas" : "en BCV") : ""; }
+function etiquetaNivel(k){ const m = monedaNivel(k); return esc(nombreNivel(k)) + (m ? " · " + m : ""); }
 function precioDe(p, k){ return k > 1 ? precioNivel(p, k) : p.p; }
 function subtotal(p, q, k){ return r2(precioDe(p, k || 1) * q); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
@@ -1069,7 +1073,7 @@ function pintarLote(){
       <div class="foto-caja">${imagen(p)}${etq}</div>
       <div class="card-b">
         <p class="nom">${esc(p.nv)}</p>
-        ${ESC() ? '<span class="esc-l det">' + esc(nombreNivel(1)) + '</span>' : ""}<span class="precio">$${usd(p.p)}</span>
+        ${ESC() ? '<span class="esc-l det">' + etiquetaNivel(1) + '</span>' : ""}<span class="precio">$${usd(p.p)}</span>
         ${MODO_DIV() ? "" : `<span class="bs">Bs ${bs(p.p)}</span>`}${escalaHTML(p)}
         <div class="accion">${accionHTML(p)}</div>
       </div>`;
@@ -1185,7 +1189,7 @@ function pintarFicha(c){
       '<div class="f-info">' +
         (p.b ? '<div class="f-marca">' + esc(p.b) + '</div>' : '') +
         '<h2 class="f-nom">' + esc(p.nv) + '</h2>' +
-        (ESC() ? '<div class="esc-l det">' + esc(nombreNivel(1)) + '</div>' : '') +
+        (ESC() ? '<div class="esc-l det">' + etiquetaNivel(1) + '</div>' : '') +
         '<div class="f-precio">' + (tasa > 0 ? '<span class="f-bs">Bs ' + bs(p.p) + '</span><span class="f-usd">$' + usd(p.p) + '</span>' : '<span class="f-bs">$' + usd(p.p) + '</span>') + '</div>' +
         escalaHTML(p) +
         '<div>' + disp + '</div>' +
@@ -1313,8 +1317,9 @@ function totalUSD(){ const k = nivelCarrito(); return r2(Object.entries(carrito)
 function escalaHTML(p){
   const e = ESC(); if (!e) return "";
   const filas = [2, 3].filter(k => k === 2 || Number(e.m3) > 0).map(k =>
-    '<div class="esc-l" data-k="' + k + '"><span>' + esc(nombreNivel(k)) + ' (+$' + num(Number(e["m" + k])) + ')</span><b>$' + usd(precioNivel(p, k)) + '</b></div>');
-  return '<div class="esc">' + filas.join("") + '</div>';
+    '<div class="esc-l" data-k="' + k + '"><span>' + esc(nombreNivel(k)) + '</span><b>$' + usd(precioNivel(p, k)) + '</b></div>');
+  const m = monedaNivel(2);   // con TasaBin: «En divisas» una vez, encima del MAYOR y el GRAN MAYOR
+  return '<div class="esc">' + (m ? '<div class="esc-t">' + m.charAt(0).toUpperCase() + m.slice(1) + '</div>' : "") + filas.join("") + '</div>';
 }
 // En el carrito: en qué precio va y cuánto le falta para el siguiente
 function escalaCarritoHTML(k){
