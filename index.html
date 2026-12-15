@@ -782,10 +782,12 @@ function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({"&
 
 // "ACEITE LA PAMPA 500 ML" → "Aceite La Pampa 500 ml". Solo toca los nombres escritos todo en mayúsculas.
 const MINUS = new Set(["de","del","la","las","el","los","y","e","en","con","para","por","a","al","sin","o"]);
+// Lo elige el dueño en Configuración → Tienda online (viaja en el catálogo, migración 144 de la app); si no viene, T.nombres.
+let modoNombres = T.nombres;
 const UNIDAD = /^\d*(ml|gr|grs|g|kg|kgs|lt|lts|l|cc|mg|oz|lb|cm|mm|m|und|unid|pza|pzas|pz)\.?$/i;
 function nombre(s){
   const t = String(s || "");
-  if (T.nombres === "original" || t !== t.toUpperCase()) return t;
+  if (modoNombres === "original" || t !== t.toUpperCase()) return t;
   let i = 0;
   return t.toLowerCase().split(/(\s+)/).map(w => {
     if (!w.trim()) return w;
@@ -968,6 +970,7 @@ async function traerCatalogo(){
 
 function aplicarCatalogo(d){
   const primera = !CAT;
+  modoNombres = (d.tienda && d.tienda.nombres) || T.nombres;
   d.productos.forEach(p => { p.c = String(p.c); if (!p.g) p.g = SIN_CATEGORIA; p.nv = nombre(p.n); });
   CAT = d;
   INDICE = {};
