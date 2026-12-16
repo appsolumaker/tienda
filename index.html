@@ -258,6 +258,21 @@ main{max-width:1180px;margin:0 auto;padding:16px 16px 40px}
 .promos-puntos span{width:7px;height:7px;border-radius:999px;background:var(--linea);transition:width .25s,background .25s}
 .promos-puntos span.on{width:22px;background:var(--pri)}
 
+/* ── Destacados y Más vendidos (migración 153 de la app): filas que se deslizan ── */
+.carril{margin:0 0 26px;position:relative}
+.carril[hidden],.tit-todos[hidden]{display:none}
+.carril h2,.tit-todos{font-size:19px;font-weight:800;line-height:1.25;letter-spacing:-.2px;margin:0 0 11px;color:var(--texto)}
+.tit-todos{margin-bottom:3px}
+.carril-pista{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-left:16px;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+.carril-pista::-webkit-scrollbar{display:none}
+.carril .card{flex:0 0 44%;scroll-snap-align:start}
+@media(min-width:620px){.carril-pista{gap:16px}.carril .card{flex-basis:204px}}
+@media(min-width:920px){.carril .card{flex-basis:calc((100% - 64px)/5)}}
+.carril-flecha{position:absolute;top:calc(50% + 4px);transform:translateY(-50%);width:44px;height:44px;border-radius:50%;
+  background:rgba(255,255,255,.96);color:#171A21;border:1px solid var(--linea);box-shadow:0 4px 14px rgba(0,0,0,.18);display:none;place-items:center;z-index:2}
+.carril-flecha.izq{left:-10px}.carril-flecha.der{right:-10px}
+@media(min-width:900px){.carril-flecha.ver{display:grid}}
+
 .conteo{color:var(--texto-2);font-size:12.5px;margin:0 0 12px;min-height:19px}
 .rejilla{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 @media(min-width:620px){.rejilla{grid-template-columns:repeat(3,1fr);gap:16px}}
@@ -585,13 +600,26 @@ html.con-ficha .card{cursor:pointer}
   <div class="cats-in"><div class="chips" id="chips"></div></div>
 </nav>
 
-<main>
+<main id="vitrina">
   <section class="promos" id="promos" hidden aria-label="Promociones">
     <button class="promo-flecha izq" type="button" aria-label="Promoción anterior" onclick="moverPromo(-1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <button class="promo-flecha der" type="button" aria-label="Promoción siguiente" onclick="moverPromo(1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
     <div class="promos-pista" id="promosPista"></div>
     <div class="promos-puntos" id="promosPuntos"></div>
   </section>
+  <section class="carril" id="filaDestacados" hidden aria-label="Destacados">
+    <h2>⭐ Destacados</h2>
+    <div class="carril-pista"></div>
+    <button class="carril-flecha izq" type="button" aria-label="Ver los anteriores"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="carril-flecha der" type="button" aria-label="Ver más"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </section>
+  <section class="carril" id="filaVendidos" hidden aria-label="Más vendidos">
+    <h2>🔥 Más vendidos</h2>
+    <div class="carril-pista"></div>
+    <button class="carril-flecha izq" type="button" aria-label="Ver los anteriores"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="carril-flecha der" type="button" aria-label="Ver más"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </section>
+  <h2 class="tit-todos" id="titTodos" hidden>Todos los productos</h2>
   <p class="conteo" id="conteo"></p>
   <div class="rejilla" id="rejilla"></div>
   <div class="cargando" id="masAbajo" style="display:none">Cargando más productos…</div>
@@ -1030,6 +1058,7 @@ function filtrar(){
   if (T.agotados !== "normal" && T.agotados !== "ocultar")   // "final": los agotados al final, sin cambiar el orden del resto
     filtrados = filtrados.filter(p => p.e !== 0).concat(filtrados.filter(p => p.e === 0));
   pintados = 0;
+  pintarFilas();
   $("rejilla").innerHTML = "";
   if (!filtrados.length) mostrarEstado("<b>Sin resultados</b>Prueba con otro nombre o revisa las categorías.");
   else $("estado").style.display = "none";
@@ -1069,9 +1098,8 @@ function refrescarTarjeta(c){
   if (FICHA.c === String(c) && $("mFicha").classList.contains("on")) { const fa = $("fichaAccion"); if (fa && p) fa.innerHTML = accionHTML(p); }
 }
 
-function pintarLote(){
-  const cont = $("rejilla");
-  filtrados.slice(pintados, pintados + LOTE).forEach(p => {
+// La tarjeta de un producto: la misma en la lista y en las filas de arriba
+function tarjeta(p){
     const d = document.createElement("article");
     d.className = "card" + (p.e === 0 ? " sin" : "");
     d.dataset.c = p.c;
@@ -1085,13 +1113,53 @@ function pintarLote(){
         ${MODO_DIV() ? "" : `<span class="bs">Bs ${bs(p.p)}</span>`}${escalaHTML(p)}
         <div class="accion">${accionHTML(p)}</div>
       </div>`;
-    cont.appendChild(d);
+    return d;
+}
+
+// ══════════ DESTACADOS Y MÁS VENDIDOS ══════════
+// El catálogo trae los códigos en orden (d.destacados, d.vendidos); si el dueño no las prendió, no viene nada y la tienda
+// queda igual. Se ven solo al entrar («Todo», sin buscar).
+const FILAS = [["filaDestacados", "destacados"], ["filaVendidos", "vendidos"]];
+function pintarFilas(){
+  const enInicio = !categoria && !$("q").value.trim();
+  let alguna = false;
+  FILAS.forEach(([id, clave]) => {
+    const sec = $(id), pista = sec.querySelector(".carril-pista");
+    const lista = (Array.isArray(CAT[clave]) ? CAT[clave] : []).map(c => INDICE[String(c)]).filter(p => p && p.e !== 0);
+    const firma = JSON.stringify([lista, CAT.tasa, modoNombres, ESC(), MODO_DIV()]);
+    if (sec.dataset.firma !== firma){
+      const x = pista.scrollLeft;
+      sec.dataset.firma = firma;
+      pista.replaceChildren(...lista.map(tarjeta));
+      pista.scrollLeft = x;
+    } else pista.querySelectorAll(".card").forEach(d => { d.querySelector(".accion").innerHTML = accionHTML(INDICE[d.dataset.c]); });   // lo que cambió en el carrito
+    sec.hidden = !lista.length || !enInicio;
+    if (!sec.hidden){ alguna = true; flechasFila(sec); }
   });
+  $("titTodos").hidden = !alguna;
+}
+function flechasFila(sec){
+  const p = sec.querySelector(".carril-pista"), max = p.scrollWidth - p.clientWidth;
+  sec.querySelector(".izq").classList.toggle("ver", p.scrollLeft > 4);
+  sec.querySelector(".der").classList.toggle("ver", p.scrollLeft < max - 4);
+}
+FILAS.forEach(([id]) => {
+  const sec = $(id), p = sec.querySelector(".carril-pista");
+  const mover = d => p.scrollBy({ left: d * p.clientWidth * .8, behavior: "smooth" });
+  sec.querySelector(".izq").addEventListener("click", () => mover(-1));
+  sec.querySelector(".der").addEventListener("click", () => mover(1));
+  p.addEventListener("scroll", () => flechasFila(sec), { passive: true });
+  window.addEventListener("resize", () => { if (!sec.hidden) flechasFila(sec); });
+});
+
+function pintarLote(){
+  const cont = $("rejilla");
+  filtrados.slice(pintados, pintados + LOTE).forEach(p => cont.appendChild(tarjeta(p)));
   pintados += Math.min(LOTE, filtrados.length - pintados);
   $("masAbajo").style.display = pintados < filtrados.length ? "block" : "none";
 }
 
-$("rejilla").addEventListener("click", e => {
+$("vitrina").addEventListener("click", e => {
   const b = e.target.closest("button[data-acc]");
   if (!b || b.disabled) return;
   if (b.dataset.acc === "mas") agregar(b.dataset.c);
@@ -1101,7 +1169,7 @@ $("rejilla").addEventListener("click", e => {
 // Doble toque sobre un producto = agrega una unidad (como el "me gusta" de Instagram).
 // Los botones de la tarjeta no cuentan; si el dedo se movió (scroll), tampoco.
 let toqueAnt = { c: "", t: 0, x: 0, y: 0 };
-$("rejilla").addEventListener("pointerup", e => {
+$("vitrina").addEventListener("pointerup", e => {
   if (fichaActiva()) return;   // con la ficha, un toque abre la ficha
   if (e.pointerType === "mouse" && e.button !== 0) return;
   if (e.target.closest("button, a, input")) return;
@@ -1266,7 +1334,7 @@ function abrirFichaDelEnlace(){
   else aviso("Producto no disponible", "El producto de ese enlace ya no está en la tienda. Puedes ver todos los demás aquí.", "ℹ️");
 }
 // Toques: en la tarjeta (fuera de los botones) abre la ficha; dentro de la ficha, sus botones
-$("rejilla").addEventListener("click", e => {
+$("vitrina").addEventListener("click", e => {
   if (!fichaActiva() || e.target.closest("button, a, input")) return;
   const card = e.target.closest(".card[data-c]");
   if (card) abrirFicha(card.dataset.c);
