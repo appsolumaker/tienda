@@ -798,6 +798,15 @@ function nivelCarrito(){
 function MODO_DIV(){ return !!(CAT && CAT.divisas); }   // toda la tienda en divisas: los precios ya vienen en divisas y no hay Bs
 function pagoTexto(){ return String((CAT && CAT.divisas && CAT.divisas.pago) || (ESC() && ESC().pago) || ""); }
 function enDivisas(k){ const e = ESC(); return MODO_DIV() || !!(e && e.div && k > 1); }
+// Tienda solo en bolívares (migración 161 de la app): todo se ve en Bs y no se muestra ningún $.
+// El catálogo trae «soloBs» y en cada producto «pb» (su precio exacto en Bs). Sin eso, todo como siempre.
+function MODO_BS(){ return !!(CAT && CAT.soloBs) && !MODO_DIV(); }
+function pbDe(p){ return Number(p && p.pb) > 0 ? Number(p.pb) : r2(Number(p && p.p) * (CAT ? Number(CAT.tasa) || 0 : 0)); }
+function subBs(p, q){ return r2(pbDe(p) * q); }
+function totalBS(){ return r2(Object.entries(carrito).reduce((s, [c, q]) => { const p = prod(c); return s + (p ? subBs(p, q) : 0); }, 0)); }
+function dlvBs(v){ return r2(Number(v) * (CAT ? Number(CAT.tasa) || 0 : 0)); }   // el delivery va en $ BCV: a Bs con la BCV
+// «Bs 975» (sin ,00 cuando es entero), «Bs 1.764,75» si tiene céntimos
+function bsTxt(v){ const n = r2(v); return "Bs " + (Number.isInteger(n) ? num(n) : usd(n)); }
 function nombreNivel(k){ const e = ESC() || {}; return String(e["n" + k] || ("Precio " + k)); }
 // En qué se paga cada precio (con TasaBin): el DETAL en BCV y MAYOR / GRAN MAYOR en divisas. Sin TasaBin no se dice nada.
 function monedaNivel(k){ const e = ESC(); if (!e) return ""; if (MODO_DIV()) return "en divisas"; return e.div ? (k > 1 ? "en divisas" : "en BCV") : ""; }
@@ -1007,7 +1016,7 @@ function aplicarCatalogo(d){
   pintarNombre();
   $("tasaTxt").textContent = usd(d.tasa || 0);
   // Toda la tienda en divisas (migración 88 de la app): arriba, cómo se paga en vez de la tasa
-  $("tasaBox").hidden = MODO_DIV(); $("pagosBox").hidden = !MODO_DIV(); $("pagosTxt").textContent = pagoTexto();
+  $("tasaBox").hidden = MODO_DIV() || MODO_BS(); $("pagosBox").hidden = !MODO_DIV(); $("pagosTxt").textContent = pagoTexto();
   pintarTienda(d);
   pintarPromos();
   if (ESC()) document.body.dataset.nivel = String(nivelCarrito()); else delete document.body.dataset.nivel;
@@ -1109,8 +1118,8 @@ function tarjeta(p){
       <div class="foto-caja">${imagen(p)}${etq}</div>
       <div class="card-b">
         <p class="nom">${esc(p.nv)}</p>
-        ${ESC() ? '<span class="esc-l det">' + etiquetaNivel(1) + '</span>' : ""}<span class="precio">$${usd(p.p)}${monedaTag(1)}</span>
-        ${MODO_DIV() ? "" : `<span class="bs">Bs ${bs(p.p)}</span>`}${escalaHTML(p)}
+        ${MODO_BS() ? `<span class="precio">${bsTxt(pbDe(p))}</span>` : `${ESC() ? '<span class="esc-l det">' + etiquetaNivel(1) + '</span>' : ""}<span class="precio">$${usd(p.p)}${monedaTag(1)}</span>
+        ${MODO_DIV() ? "" : `<span class="bs">Bs ${bs(p.p)}</span>`}${escalaHTML(p)}`}
         <div class="accion">${accionHTML(p)}</div>
       </div>`;
     return d;
@@ -1266,7 +1275,7 @@ function pintarFicha(c){
         (p.b ? '<div class="f-marca">' + esc(p.b) + '</div>' : '') +
         '<h2 class="f-nom">' + esc(p.nv) + '</h2>' +
         (ESC() ? '<div class="esc-l det">' + etiquetaNivel(1) + '</div>' : '') +
-        '<div class="f-precio">' + (tasa > 0 ? '<span class="f-bs">Bs ' + bs(p.p) + '</span><span class="f-usd">$' + usd(p.p) + monedaTag(1) + '</span>' : '<span class="f-bs">$' + usd(p.p) + '</span>') + '</div>' +
+        '<div class="f-precio">' + (MODO_BS() ? '<span class="f-bs">' + bsTxt(pbDe(p)) + '</span>' : tasa > 0 ? '<span class="f-bs">Bs ' + bs(p.p) + '</span><span class="f-usd">$' + usd(p.p) + monedaTag(1) + '</span>' : '<span class="f-bs">$' + usd(p.p) + '</span>') + '</div>' +
         escalaHTML(p) +
         '<div>' + disp + '</div>' +
         '<div class="accion f-acc" id="fichaAccion">' + accionHTML(p) + '</div>' +
@@ -1295,7 +1304,7 @@ function irFoto(i){
 async function compartirProducto(){
   const p = prod(FICHA.c); if (!p) return;
   const url = enlaceProducto(p.c), tasa = CAT ? Number(CAT.tasa) || 0 : 0;
-  const txt = p.nv + " — " + (tasa > 0 ? "Bs " + bs(p.p) + " · " : "") + "$" + usd(p.p);
+  const txt = p.nv + " — " + (MODO_BS() ? bsTxt(pbDe(p)) : (tasa > 0 ? "Bs " + bs(p.p) + " · " : "") + "$" + usd(p.p));
   if (navigator.share){
     try { await navigator.share({ title: p.nv, text: txt, url: url }); return; }
     catch(e) { if (e && e.name === "AbortError") return; }
@@ -1382,9 +1391,9 @@ function refrescarPedido(){
   const unidades = Object.values(carrito).reduce((a, b) => a + b, 0);
   const total = totalUSD();
   $("pillCant").textContent = num(unidades);
-  $("totCarrito").textContent = "$" + usd(total);
+  $("totCarrito").textContent = MODO_BS() ? bsTxt(totalBS()) : "$" + usd(total);
   $("bpCant").textContent = num(unidades);
-  $("bpTot").textContent = "$" + usd(total);
+  $("bpTot").textContent = MODO_BS() ? bsTxt(totalBS()) : "$" + usd(total);
   document.body.classList.toggle("con-barra", unidades > 0);
   if (ESC()) document.body.dataset.nivel = String(nivelCarrito());
 }
@@ -1430,7 +1439,7 @@ function pintarCarrito(){
       <div class="mini">${imagen(p)}</div>
       <div class="info">
         <p>${esc(p.nv)}</p>
-        <small>$${usd(pu)} c/u${div ? "" : " · Bs " + bs(pu)}</small>
+        <small>${MODO_BS() ? bsTxt(pbDe(p)) : "$" + usd(pu)} c/u${div || MODO_BS() ? "" : " · Bs " + bs(pu)}</small>
         <div class="cant">
           <button data-acc="menos" data-c="${c}" aria-label="Quitar uno">−</button>
           <input type="number" inputmode="numeric" value="${q}" min="1" max="${p.m}" data-c="${c}" aria-label="Cantidad">
@@ -1438,15 +1447,15 @@ function pintarCarrito(){
         </div>
         <button class="quitar" data-acc="quitar" data-c="${c}">Quitar del pedido</button>
       </div>
-      <div style="text-align:right;font-weight:700;font-size:13.5px">$${usd(subtotal(p, q, k))}</div>
+      <div style="text-align:right;font-weight:700;font-size:13.5px">${MODO_BS() ? bsTxt(subBs(p, q)) : "$" + usd(subtotal(p, q, k))}</div>
     </div>`;
   }).join("");
 
   const t = totalUSD();
   pie.innerHTML = `
-    ${escalaCarritoHTML(k)}<div class="totales grande"><span>Total</span><span>$${usd(t)}</span></div>
+    ${MODO_BS() ? `<div class="totales grande"><span>Total</span><span>${bsTxt(totalBS())}</span></div>` : `${escalaCarritoHTML(k)}<div class="totales grande"><span>Total</span><span>$${usd(t)}</span></div>
     ${div ? '<div class="totales"><span>💵 Pago en divisas' + (pagoTexto() ? ": " + esc(pagoTexto()) : "") + '</span></div>'
-          : `<div class="totales"><span>En bolívares (tasa ${usd(CAT.tasa)})</span><span>Bs ${bs(t)}</span></div>`}
+          : `<div class="totales"><span>En bolívares (tasa ${usd(CAT.tasa)})</span><span>Bs ${bs(t)}</span></div>`}`}
     <p class="nota">El costo del delivery o del envío lo ves en el siguiente paso, según cómo quieras recibir tu pedido.</p>
     <button class="btn-wa" onclick="pedirDatos()">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15L2 22l5.2-1.4A10 10 0 1012 2zm0 18a8 8 0 01-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1112 20zm4.4-5.8c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.5 6.5 0 01-3.2-2.8c-.1-.2 0-.4.1-.5l.4-.5c.1-.2.1-.3 0-.5l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.3a2.9 2.9 0 00-.9 2.1c0 1.3.9 2.5 1 2.6a10 10 0 003.9 3.4c1.8.7 1.8.5 2.2.5.3 0 1.2-.5 1.4-1 .2-.5.2-.9.1-1z"/></svg>
@@ -1556,7 +1565,7 @@ function precioZona(nombre){
   return z ? r2(z.p) : 0;
 }
 function hayPreciosDelivery(){ return (entregaCfg().zonas || []).some(z => Number(z.p) > 0); }
-function textoCostoZona(p){ return p > 0 ? "$" + usd(p) + (MODO_DIV() ? " BCV" : " · Bs " + bs(p)) : "se acuerda por WhatsApp"; }
+function textoCostoZona(p){ return p > 0 && MODO_BS() ? bsTxt(dlvBs(p)) : p > 0 ? "$" + usd(p) + (MODO_DIV() ? " BCV" : " · Bs " + bs(p)) : "se acuerda por WhatsApp"; }
 function notaNacional(){ return entregaCfg().nacionalCobro === "cotizar" ? "Te cotizamos el envío según el peso." : "El envío lo pagas al retirar en la agencia."; }
 // Muestra el costo del delivery y el total con delivery mientras el comprador llena sus datos
 function pintarCostoDelivery(){
@@ -1569,7 +1578,8 @@ function pintarCostoDelivery(){
   box.hidden = false;
   box.innerHTML = p > 0
     ? "🛵 <b>Delivery a " + esc(zona) + ":</b> " + textoCostoZona(p) +
-      (div ? "<br>El delivery se paga aparte, a tasa BCV. Los productos: <b>$" + usd(totalUSD()) + "</b> en divisas."
+      (MODO_BS() ? "<br><b>Total con delivery: " + bsTxt(r2(totalBS() + dlvBs(p))) + "</b>"
+       : div ? "<br>El delivery se paga aparte, a tasa BCV. Los productos: <b>$" + usd(totalUSD()) + "</b> en divisas."
            : "<br><b>Total con delivery: $" + usd(tot) + " · Bs " + bs(tot) + "</b>")
     : "🛵 El costo del delivery a <b>" + esc(zona) + "</b> se acuerda contigo por WhatsApp.";
 }
@@ -1602,7 +1612,7 @@ function prepararEntrega(g){
   document.querySelectorAll('#opcEntrega input').forEach(r => { r.checked = r.value === tipo; });
   const cds = ciudadesDelivery(), sc = $("f_ciuD");
   sc.length = 1;
-  cds.forEach(x => { const p = precioZona(x); sc.add(new Option(x + (p > 0 ? " — $" + usd(p) + " · Bs " + bs(p) : ""), x)); });
+  cds.forEach(x => { const p = precioZona(x); sc.add(new Option(x + (p > 0 ? " — " + (MODO_BS() ? bsTxt(dlvBs(p)) : "$" + usd(p) + " · Bs " + bs(p)) : ""), x)); });
   $("c_ciuD").hidden = cds.length < 2;
   sc.value = cds.length === 1 ? cds[0] : (e.tipo === "delivery" && cds.indexOf(e.ciudad) >= 0 ? e.ciudad : "");
   const ag = ags.length === 1 ? ags[0] : e.agencia;
@@ -1701,11 +1711,18 @@ function textoWhatsApp(ref, d, lineas, total, tasa, totalBs, k){
   const corto = s => { const a = Array.from(String(s)); return a.length > MAX_LETRAS ? a.slice(0, MAX_LETRAS).join("").trim() + "…" : String(s); };
   let t = "Hola 👋 Quiero hacer este pedido:\n\n";
   t += "🛒 *PEDIDO #" + ref + "*\n\n";
-  mostrar.forEach(l => { t += l.q + " x " + corto(l.n) + " — $" + usd(l.sub) + "\n"; });
+  const sb = MODO_BS();
+  mostrar.forEach(l => { t += l.q + " x " + corto(l.n) + " — " + (sb ? bsTxt(l.sb) : "$" + usd(l.sub)) + "\n"; });
   if (lineas.length > mostrar.length)
     t += "…y " + (lineas.length - mostrar.length) + " productos más (detalle completo en el pedido #" + ref + ")\n";
   if (k > 1) t += "\n🏷️ *Precio " + nombreNivel(k) + "*\n";
-  if (div){
+  if (sb){
+    t += "\n💰 *Total:* " + bsTxt(totalBs) + "\n";
+    if (d.dlv > 0){
+      t += "🛵 *Delivery" + ((d.env || {}).ciudad ? " (" + d.env.ciudad + ")" : "") + ":* " + bsTxt(dlvBs(d.dlv)) + "\n";
+      t += "✅ *Total con delivery:* " + bsTxt(r2(totalBs + dlvBs(d.dlv))) + "\n";
+    }
+  } else if (div){
     t += "\n💵 *Total en divisas:* $" + usd(total) + "\n";
     t += "💳 *Pago en divisas*" + (pagoTexto() ? ": " + pagoTexto() : "") + "\n";
     if (d.dlv > 0) t += "🛵 *Delivery" + ((d.env || {}).ciudad ? " (" + d.env.ciudad + ")" : "") + ":* $" + usd(d.dlv) + " BCV" + (tasa > 0 ? " · Bs " + usd(r2(d.dlv * tasa)) : "") + " (aparte)\n";
@@ -1714,7 +1731,7 @@ function textoWhatsApp(ref, d, lineas, total, tasa, totalBs, k){
   t += "💱 *Tasa BCV:* " + usd(tasa) + "\n";
   t += "💰 *Total Bs:* " + usd(totalBs) + "\n";
   }
-  if (d.dlv > 0 && !div){
+  if (d.dlv > 0 && !div && !sb){
     const tc = r2(total + d.dlv);
     t += "🛵 *Delivery" + ((d.env || {}).ciudad ? " (" + d.env.ciudad + ")" : "") + ":* $" + usd(d.dlv) + " · Bs " + usd(r2(d.dlv * tasa)) + "\n";
     t += "✅ *Total con delivery:* $" + usd(tc) + " · Bs " + usd(r2(tc * tasa)) + "\n";
@@ -1772,10 +1789,10 @@ function enviarPedido(){
 
   const ref     = nuevaRef();
   const nivel   = nivelCarrito();
-  const lineas  = items.map(([c, q]) => { const p = prod(c); return { c: c, n: p.nv, q: q, pu: precioDe(p, nivel), sub: subtotal(p, q, nivel) }; });
+  const lineas  = items.map(([c, q]) => { const p = prod(c); return { c: c, n: p.nv, q: q, pu: precioDe(p, nivel), sub: subtotal(p, q, nivel), sb: subBs(p, q) }; });
   const total   = r2(lineas.reduce((s, l) => s + l.sub, 0));
   const tasa    = Number(CAT.tasa) || 0;
-  const totalBs = enDivisas(nivel) ? 0 : r2(total * tasa);
+  const totalBs = enDivisas(nivel) ? 0 : MODO_BS() ? r2(lineas.reduce((s, l) => s + l.sb, 0)) : r2(total * tasa);
   d.dlv = (d.env && d.env.tipo === "delivery") ? precioZona(d.env.ciudad) : 0;   // $ BCV que vio el comprador
 
   // 1) El pedido se guarda en este teléfono y se registra en ControlMaster por detrás.
@@ -1820,12 +1837,15 @@ function mostrarFinal(ref, d, total, tasa, totalBs, url, abierto, k){
     <div class="r-l"><span>Cédula</span><span>${esc(d.tipo)}-${esc(d.ci)}</span></div>
     <div class="r-l"><span>Entrega</span><span>${esc(d.dir)}</span></div>
     ${k > 1 ? `<div class="r-l"><span>Precio</span><span>${esc(nombreNivel(k))}</span></div>` : ""}
+    ` + (MODO_BS() ? `<div class="r-l tot"><span>Total</span><span>${bsTxt(totalBs)}</span></div>` +
+      (d.dlv > 0 ? `<div class="r-l"><span>Delivery</span><span>${bsTxt(dlvBs(d.dlv))}</span></div>
+      <div class="r-l tot"><span>Total con delivery</span><span>${bsTxt(r2(totalBs + dlvBs(d.dlv)))}</span></div>` : "") : `
     <div class="r-l tot"><span>${div ? "Total en divisas" : "Total"}</span><span>$${usd(total)}</span></div>` +
     (div ? `<div class="r-l"><span>Pago</span><span>En divisas${pagoTexto() ? ": " + esc(pagoTexto()) : ""}</span></div>` +
            (d.dlv > 0 ? `<div class="r-l"><span>Delivery (aparte, a BCV)</span><span>$${usd(d.dlv)}${tasa > 0 ? " · Bs " + usd(r2(d.dlv * tasa)) : ""}</span></div>` : "")
          : `<div class="r-l"><span>Tasa BCV ${usd(tasa)}</span><span>Bs ${usd(totalBs)}</span></div>`) +
     (d.dlv > 0 && !div ? `<div class="r-l"><span>Delivery</span><span>$${usd(d.dlv)} · Bs ${usd(r2(d.dlv * tasa))}</span></div>
-    <div class="r-l tot"><span>Total con delivery</span><span>$${usd(r2(total + d.dlv))} · Bs ${usd(r2((total + d.dlv) * tasa))}</span></div>` : "");
+    <div class="r-l tot"><span>Total con delivery</span><span>$${usd(r2(total + d.dlv))} · Bs ${usd(r2((total + d.dlv) * tasa))}</span></div>` : ""));
   const wa = $("btnWa");
   if (url){ wa.style.display = "flex"; wa.href = url; $("btnWaTxt").textContent = abierto ? "Abrir WhatsApp de nuevo" : "Abrir WhatsApp"; }
   else wa.style.display = "none";
