@@ -344,12 +344,15 @@ html.logo-ancho .pie-logo{background:var(--tope-bg);padding:6px 10px;max-width:2
   html.logo-ancho .marca{flex:1 1 auto;max-width:none;justify-content:center;padding-left:44px}
   html.logo-ancho .logo{max-width:70vw}
   html.logo-ancho .buscador{order:3;flex:1 1 100%;max-width:none}
+  /* Sin imagen de logo: el nombre de la tienda grande y completo, centrado arriba (como un logo) */
+  html.logo-ancho .marca:not(.con-logo) .negocio{font-size:24px;white-space:normal;text-align:center;line-height:1.15;overflow:visible}
 }
 @media(min-width:900px){
   html.logo-ancho{--alto-tope:84px;--logo-alto:58px}
   html.logo-ancho .marca{max-width:36%}
   html.logo-ancho .logo{max-width:300px}
   html.logo-ancho .marca.con-logo .negocio{display:none}
+  html.logo-ancho .marca:not(.con-logo) .negocio{font-size:24px}
 }
 .pie-marca b{display:block;color:#FFFFFF;font-size:16px;font-weight:800}
 .pie-marca span{display:block;font-size:12.5px;line-height:1.4;margin-top:2px}
