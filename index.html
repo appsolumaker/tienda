@@ -299,6 +299,12 @@ main{max-width:1180px;margin:0 auto;padding:16px 16px 40px}
 .p-div .mon{font-size:14px;color:var(--texto-2)}
 .card.sin .p-div{color:var(--texto-2);font-weight:700}
 .f-precio .p-div{flex-basis:100%;font-size:21px}
+/* «Cashea» al lado del precio: el precio se achica lo justo para que quepan los dos en una línea (--n: su largo) */
+.csh-tag{display:inline-block;flex:none;background:#FFF000;color:#111;border-radius:6px;padding:2px 6px;font-size:13.5px;font-weight:800;line-height:1.3;letter-spacing:0;white-space:nowrap}
+.card.csh .card-b{container-type:inline-size}
+.card.csh .precio{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;white-space:nowrap;font-size:clamp(14px, calc((100cqw - 69px) / (var(--n) * .66)), 21px)}
+.card.csh .p-div{font-size:clamp(14px, calc((100cqw - 69px) / (var(--n) * .66)), 18px)}
+.f-usd .csh-tag{margin-left:4px;vertical-align:2px}
 .bs{font-size:15px;font-weight:700;color:var(--texto);opacity:.78;margin-top:0}
 /* Precios por monto de compra (catálogo con «escala»): los otros precios bajo el de detal */
 .esc{margin-top:7px;border-top:1px dashed var(--linea);padding-top:6px;display:flex;flex-direction:column;gap:2px}
@@ -813,6 +819,9 @@ function dlvBs(v){ return r2(Number(v) * (CAT ? Number(CAT.tasa) || 0 : 0)); }  
 // Precio BCV y precio en divisas (migración 174 de la app): el catálogo trae «dosPrecios» y en cada producto «pd» (su precio
 // en divisas). Todo sigue a $ BCV y al lado se dice cuánto es pagando en divisas. Sin eso, todo como siempre.
 function DOS(){ return !!(CAT && CAT.dosPrecios) && !MODO_DIV() && !MODO_BS() && !ESC(); }
+// «Cashea» en lugar de «BCV» y tarjetas sin Bs (migración 175): el catálogo trae «dosCashea». El carrito y el pedido no cambian
+function CSH(){ return DOS() && !!CAT.dosCashea; }
+function largoPrecio(n){ const s = usd(n); return (1 + s.replace(/\D/g, "").length + s.replace(/\d/g, "").length * .45).toFixed(2); }
 function dosHTML(p){ return DOS() && Number(p.pd) > 0 ? '<span class="p-div">$' + usd(p.pd) + ' <span class="mon">Divisas</span></span>' : ""; }
 function totalPD(){ return r2(Object.entries(carrito).reduce((s, [c, q]) => { const p = prod(c); return s + (p ? r2(Number(p.pd) * q) : 0); }, 0)); }
 // «Bs 975» (sin ,00 cuando es entero), «Bs 1.764,75» si tiene céntimos
@@ -822,7 +831,7 @@ function nombreNivel(k){ const e = ESC() || {}; return String(e["n" + k] || ("Pr
 function monedaNivel(k){ const e = ESC(); if (!e) return ""; if (MODO_DIV()) return "en divisas"; return e.div ? (k > 1 ? "en divisas" : "en BCV") : ""; }
 function etiquetaNivel(k){ return esc(nombreNivel(k)); }
 // Al lado del precio: «BCV» en el DETAL y «Divisas» en MAYOR y GRAN MAYOR (con TasaBin). Sin TasaBin, nada.
-function monedaTag(k){ const m = DOS() ? "en BCV" : monedaNivel(k); return m ? ' <span class="mon">' + (m === "en BCV" ? "BCV" : "Divisas") + '</span>' : ""; }
+function monedaTag(k){ if (CSH()) return ' <span class="csh-tag">Cashea</span>'; const m = DOS() ? "en BCV" : monedaNivel(k); return m ? ' <span class="mon">' + (m === "en BCV" ? "BCV" : "Divisas") + '</span>' : ""; }
 function precioDe(p, k){ return k > 1 ? precioNivel(p, k) : p.p; }
 function subtotal(p, q, k){ return r2(precioDe(p, k || 1) * q); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
@@ -1120,7 +1129,8 @@ function refrescarTarjeta(c){
 // La tarjeta de un producto: la misma en la lista y en las filas de arriba
 function tarjeta(p){
     const d = document.createElement("article");
-    d.className = "card" + (p.e === 0 ? " sin" : "");
+    d.className = "card" + (p.e === 0 ? " sin" : "") + (CSH() ? " csh" : "");
+    if (CSH()) d.style.setProperty("--n", largoPrecio(p.p));
     d.dataset.c = p.c;
     const etq = p.e === 0 ? '<span class="etq no">Agotado</span>'
               : p.e === 1 ? '<span class="etq poco">🔥 Últimas unidades</span>' : "";
@@ -1129,7 +1139,7 @@ function tarjeta(p){
       <div class="card-b">
         <p class="nom">${esc(p.nv)}</p>
         ${MODO_BS() ? `<span class="precio">${bsTxt(pbDe(p))}</span>` : `${ESC() ? '<span class="esc-l det">' + etiquetaNivel(1) + '</span>' : ""}<span class="precio">$${usd(p.p)}${monedaTag(1)}</span>
-        ${MODO_DIV() ? "" : `<span class="bs">Bs ${bs(p.p)}</span>`}${dosHTML(p)}${escalaHTML(p)}`}
+        ${MODO_DIV() || CSH() ? "" : `<span class="bs">Bs ${bs(p.p)}</span>`}${dosHTML(p)}${escalaHTML(p)}`}
         <div class="accion">${accionHTML(p)}</div>
       </div>`;
     return d;
@@ -1145,7 +1155,7 @@ function pintarFilas(){
   FILAS.forEach(([id, clave]) => {
     const sec = $(id), pista = sec.querySelector(".carril-pista");
     const lista = (Array.isArray(CAT[clave]) ? CAT[clave] : []).map(c => INDICE[String(c)]).filter(p => p && p.e !== 0);
-    const firma = JSON.stringify([lista, CAT.tasa, modoNombres, ESC(), MODO_DIV()]);
+    const firma = JSON.stringify([lista, CAT.tasa, modoNombres, ESC(), MODO_DIV(), CSH()]);
     if (sec.dataset.firma !== firma){
       const x = pista.scrollLeft;
       sec.dataset.firma = firma;
